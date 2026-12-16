@@ -85,7 +85,7 @@
 - PHP >= 5.4 (1 Mart 2012) + cURL
 - HTML / CSS / JavaScript
 - Bootstrap 5.2.2 (CSS), 5.2.3 (JS)
-- HLS / hls.js
+- HLS / [hls.js 1.7.5](assets/js/hls-1.7.5.min.js) (yerel kopya, [lisans](assets/js/hls-1.7.5.LICENSE))
 
 ## Önbellek ve oynatma
 
@@ -117,7 +117,7 @@ Videoya tıklayarak veya boşluk tuşuyla oynatmayı duraklatıp sürdürebilirs
 
 Uygulamanın belgelenen asgari sürümü PHP 5.4’tür. Test betiği `random_bytes()` kullandığından PHP 7.0 veya üzerini gerektirir. PHP 7.4 veya 8.2 ile proje dizininde `php -n tests/regression.php` komutunu çalıştırabilirsiniz. Test, geçici bir dizinde örnek yayın verileri kullanır. Mevcut önbelleği değiştirmez ve dış bağlantı gerektirmez.
 
-Oynatıcı için isteğe bağlı tarayıcı testini `node --test tests/hls-browser.cjs` ile çalıştırabilirsiniz. Node.js 18+, Playwright, hls.js, Chrome, FFmpeg ve PHP CLI gereklidir. Test geçici bir dizinde örnek yayınlar üretir ve harici yayınlara bağlanmaz. Gerekirse `PHP_BINARY` ile PHP çalıştırılabilir dosyasını, `HLS_JS_PATH` ile tarayıcıya uygun yerel hls.js dosyasını seçebilirsiniz.
+Oynatıcı için isteğe bağlı tarayıcı testini `node --test tests/hls-browser.cjs` ile çalıştırabilirsiniz. Node.js 18+, Playwright, Chrome, FFmpeg ve PHP CLI gereklidir. Test projedeki hls.js dosyasını kullanır, geçici bir dizinde örnek yayınlar üretir ve harici yayınlara bağlanmaz. Gerekirse `PHP_BINARY` ile PHP çalıştırılabilir dosyasını, `HLS_JS_PATH` ile denemek istediğiniz başka bir yerel hls.js dosyasını seçebilirsiniz.
 
 ## License / Lisans
 

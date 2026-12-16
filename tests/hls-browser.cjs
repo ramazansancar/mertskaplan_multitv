@@ -9,7 +9,6 @@ const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
 const base = 'http://127.0.0.1:54123/';
-const hlsFile = process.env.HLS_JS_PATH || require.resolve('hls.js');
 const master = [
     '#EXTM3U',
     '#EXT-X-VERSION:4',
@@ -62,16 +61,20 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
     t.after(() => browser.close());
     const page = await browser.newPage({ viewport: { width: 460, height: 260 }, serviceWorkers: 'block' });
     page.setDefaultTimeout(10000);
+    page.setDefaultNavigationTimeout(30000);
     const errors = [];
     const segments = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/*', async route => {
         const url = new URL(route.request().url());
         const file = url.pathname.slice(1);
-        if (url.hostname === 'cdn.jsdelivr.net') {
-            return route.fulfill({ path: hlsFile, contentType: 'application/javascript' });
+        if (url.origin !== new URL(base).origin) {
+            if (route.request().resourceType() === 'script') errors.push('External script: ' + url.href);
+            return route.abort();
         }
-        if (url.origin !== new URL(base).origin) return route.abort();
+        if (process.env.HLS_JS_PATH && /^assets\/js\/hls-[\d.]+\.min\.js$/.test(file)) {
+            return route.fulfill({ path: process.env.HLS_JS_PATH, contentType: 'application/javascript' });
+        }
         if (file === 'm3u8' || file === 'index') {
             return route.fulfill({ contentType: 'text/html', body: render(file + '.php', url.search.slice(1)) });
         }
