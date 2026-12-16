@@ -1,4 +1,5 @@
-FROM alpine:3.25
+ARG ALPINE_IMAGE=public.ecr.aws/docker/library/alpine:3.25
+FROM ${ALPINE_IMAGE}
 
 RUN apk add --no-cache lighttpd php84-cgi php84-curl php84-opcache php84-openssl php84-pecl-redis \
     && test -s /etc/ssl/certs/ca-certificates.crt \
