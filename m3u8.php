@@ -7,13 +7,13 @@
   Source: https://github.com/ramazansancar/mertskaplan_multitv
 */
 
-require_once __DIR__ . '/player.php';
+require_once __DIR__ . '/app/player.php';
 if (isset($_GET['ntv'])) {
-    require_once __DIR__ . '/ntv.php';
+    require_once __DIR__ . '/app/ntv.php';
     serveNtvPlaylist($_GET);
     return;
 }
-require __DIR__ . '/i18n.php';
+require __DIR__ . '/app/i18n.php';
 
 $url = isset($_GET['streamUrl']) ? Security::streamUrl($_GET['streamUrl']) : '';
 if ($url === '') {

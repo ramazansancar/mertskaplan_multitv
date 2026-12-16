@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/get.php';
+require_once __DIR__ . '/youtube.php';
 
 const NTV_PLAYLIST = 'https://dogus.daioncdn.net/ntv/ntv.m3u8?app=ntv_web';
 
@@ -37,4 +37,31 @@ function channelBadge($name, $cached, $video = [], $i18n = null) {
         </div>
     </div>
     <?php
+}
+
+function m3u8_cors($stream_url, $headers = array()) {
+    /*
+    https://github.com/ramazansancar/Toasty360_Roxy-cors-proxy
+    Source: https://github.com/Toasty360/Roxy
+    Encoding Instructions
+      Encode M3U8 URL:
+        btoa('http://example.com/stream.m3u8');
+      Encode Headers (if needed):
+        btoa(JSON.stringify({ Referrer: 'https://anitaku.bz' }));
+
+    Use the following format to access the proxy:
+      /proxy?url=<encoded_m3u8_url>&headers=<encoded_headers>
+      url: Base64-encoded M3U8 URL.
+      headers: (Optional) Base64-encoded JSON string for custom headers.
+    */
+      // Old Proxy (m3u8)
+    $result = "https://slave.ramazansancar.workers.dev/proxy?url=";
+    $result .= urlencode(base64_encode($stream_url));
+    if (!empty($headers)) {
+        $result .= "&headers=" . base64_encode(json_encode($headers));
+    } else {
+        $result .= "&headers=" . base64_encode("{}");
+    }
+
+    return base64_encode($result);
 }

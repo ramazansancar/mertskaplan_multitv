@@ -7,7 +7,7 @@
     Source: https://github.com/ramazansancar/mertskaplan_multitv
 */
 
-require_once __DIR__ . '/player.php';
+require_once __DIR__ . '/app/player.php';
 
 $source = Security::videoSource($_GET);
 if ($source[1] === '') {

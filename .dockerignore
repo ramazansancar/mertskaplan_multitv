@@ -1,5 +1,7 @@
 # Send only runtime files and server configuration to the builder.
 **
+!app/
+!app/**/*.php
 !assets/
 !assets/**
 !i18n/

@@ -20,27 +20,32 @@ function renderPage($page, $params) {
 
 $work = sys_get_temp_dir() . '/multitv-' . bin2hex(random_bytes(8));
 check(mkdir($work, 0700), 'Create test directory');
-register_shutdown_function(function () use ($work) {
+$root = dirname(__DIR__);
+$folders = ['', '/app', '/app/channels', '/app/views', '/i18n'];
+register_shutdown_function(function () use ($work, $folders) {
     foreach (glob($work . '/cache/*.json') as $file) {
-        unlink($file);
-    }
-    foreach (glob($work . '/*.php') as $file) {
         unlink($file);
     }
     if (is_dir($work . '/cache')) {
         rmdir($work . '/cache');
     }
-    rmdir($work);
+    foreach (array_reverse($folders) as $dir) {
+        foreach (glob($work . $dir . '/*.php') as $file) {
+            unlink($file);
+        }
+        if (is_dir($work . $dir)) {
+            rmdir($work . $dir);
+        }
+    }
 });
-
-$root = dirname(__DIR__);
-foreach (['get', 'detail', 'embed', 'player', 'm3u8', 'ntv', 'index'] as $script) {
-    copy($root . '/' . $script . '.php', $work . '/' . $script . '.php');
+foreach ($folders as $dir) {
+    if ($dir !== '') {
+        mkdir($work . $dir, 0700);
+    }
+    foreach (glob($root . $dir . '/*.php') as $file) {
+        copy($file, $work . $dir . '/' . basename($file));
+    }
 }
-// Both the temporary entry points and the project's language loader use the same class.
-file_put_contents($work . '/security.php', '<?php require_once ' . var_export($root . '/security.php', true) . ';');
-// Resolve language files in the original project, keeping only cache I/O isolated.
-file_put_contents($work . '/i18n.php', '<?php require ' . var_export($root . '/i18n.php', true) . ';');
 require $work . '/get.php';
 
 $calls = 0;
@@ -210,7 +215,7 @@ check(strpos(renderPage('embed', $programChannel + ['lang' => 'en']), 'Halk Tele
 check(renderPage('m3u8', ['streamUrl' => 'invalid']) === 'Invalid stream URL', 'Invalid HLS URL');
 $ntv = renderPage('m3u8', ['streamUrl' => NTV_PLAYLIST]);
 check(strpos($ntv, 'data-src="m3u8.php?ntv=master"') !== false, 'NTV loads local playlist');
-require_once $work . '/ntv.php';
+require_once $work . '/app/ntv.php';
 check(ntvPlaylistUrl(['ntv' => 'master']) === NTV_PLAYLIST, 'Fixed NTV source');
 $variant = ['ntv' => '720p', 'sid' => 'test123', 'app' => 'ntv-web', 'ce' => '2'];
 check(ntvPlaylistUrl($variant) === 'https://dogus.daioncdn.net/ntv/ntv_720p.m3u8?sid=test123&app=ntv-web&ce=2', 'NTV variant');
@@ -241,13 +246,13 @@ foreach (['tr', 'en', 'es', 'fr'] as $locale) {
 
 $_SERVER['HTTP_ACCEPT_LANGUAGE'] = 'es-ES,es;q=0.9';
 $_GET = [];
-require $root . '/i18n.php';
+require $work . '/app/i18n.php';
 check($lang === 'es', 'Browser language');
 $_GET = ['lang' => ['fr']];
-require $root . '/i18n.php';
+require $work . '/app/i18n.php';
 check($lang === 'es', 'Ignore invalid parameter type');
 $_GET = ['lang' => 'unknown'];
-require $root . '/i18n.php';
+require $work . '/app/i18n.php';
 check($lang === 'tr', 'Language fallback');
 
 $page = renderPage('index', [

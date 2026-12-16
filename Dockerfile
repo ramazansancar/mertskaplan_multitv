@@ -11,8 +11,9 @@ COPY LICENSE /usr/share/licenses/multitv/LICENSE
 
 WORKDIR /var/www/multitv
 COPY assets/ assets/
+COPY app/ app/
 COPY i18n/ i18n/
-COPY index.php detail.php embed.php get.php i18n.php m3u8.php no-connection.php ntv.php player.php security.php favicon.ico manifest.webmanifest ./
+COPY index.php detail.php embed.php get.php m3u8.php no-connection.php favicon.ico manifest.webmanifest ./
 
 USER lighttpd
 RUN lighttpd -tt -f /etc/lighttpd/lighttpd.conf
