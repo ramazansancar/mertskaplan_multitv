@@ -217,12 +217,15 @@
                     //"TV8.5" => ["m3u8" => base64_encode("https://slave.ramazansancar.workers.dev/proxy?url=aHR0cHM6Ly90djguZGFpb25jZG4ubmV0L3R2OGJ1Y3VrL3R2OGJ1Y3VrLm0zdTg%2FYXBwPXR2OGJ1Y3VrX3dlYiZjZT0zJnBwaWQ9N2I2ZDYyMjk5ODRlMTYwY2E0MTNlN2JkZTk1ZjlkZDc%3D&headers=e30=")], // https://tv8.daioncdn.net/tv8bucuk/tv8bucuk.m3u8?app=tv8bucuk_web&ce=3&ppid=7b6d6229984e160ca413e7bde95f9dd7
                     //"TV8" => ["m3u8" => base64_encode("https://slave.ramazansancar.workers.dev/proxy?url=aHR0cHM6Ly90djguZGFpb25jZG4ubmV0L3R2OC90djgubXNoaWZ0Lm1lZGlhL3BsYXlpc3QubXNoaWZ0P2FwcD10djg%2FYXBwPXR2OF9tZWRpYV9wbGF5aXN0JmNlPTMmcHBpZD03YjZkNjIyOTk4NGUxNjBjYTQxM2U3YmRlOTVmOWQ3&headers=e30=")], // https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788&ce=3&ppid=7b6d6229984e160ca413e7bde95f9dd7
                     //"TV8.5" => ["m3u8" => "https://mn-nl.mncdn.com/tvnet/tvnet/playlist.m3u8"],
-                    "NTV" => ["channelId" => "UC9TDTjbOjFB9jADmPhSAPsw", "username" => "NTV"],
+                    // "NTV" => ["channelId" => "UC9TDTjbOjFB9jADmPhSAPsw", "username" => "NTV"],
+                    "NTV" => ["m3u8" => NTV_PLAYLIST],
                     "Haber Global" => ["channelId" => "UCtc-a9ZUIg0_5HpsPxEO7Qg", "username" => "haberglobal"],
-                    "TRT Haber" => ["channelId" => "UCBgTP2LOFVPmq15W-RH-WXA", "username" => "trthaber"],
+                    // "TRT Haber" => ["channelId" => "UCBgTP2LOFVPmq15W-RH-WXA", "username" => "trthaber"],
+                    "TRT Haber" => ["m3u8" => "https://tv-trthaber.medya.trt.com.tr/master.m3u8"],
                     "A Haber" => ["channelId" => "UCKQhfw-lzz0uKnE1fY1PsAA", "username" => "ahaber"], // telif hakkı sebebiyle kaldırıldı
                     "TV 100" => ["channelId" => "UCndsdUW_oPLqpQJY9J8oIRg", "username" => "tv100"],
-                    "Halk TV" => ["channelId" => "UCf_ResXZzE-o18zACUEmyvQ", "username" => "Halktvkanali"],
+                    // "Halk TV" => ["channelId" => "UCf_ResXZzE-o18zACUEmyvQ", "username" => "Halktvkanali"],
+                    "Halk TV" => ["m3u8" => "https://halktv-live.daioncdn.net/halktv/halktv.m3u8"],
                     "24 TV" => ["channelId" => "UCN7VYCsI4Lx1-J4_BtjoWUA", "username" => "YirmidortTV"],
                     "TGRT Haber" => ["channelId" => "UCzgrZ-CndOoylh2_e72nSBQ", "username" => "tgrthaber"],
                     "KRT TV" => ["channelId" => "UCVKWwHoLwUMMa80cu_1uapA", "username" => "KRTCANLI"],
@@ -237,6 +240,7 @@
                     //"beIN Sports Haber" => ["channelId" => "UCPe9vNjHF1kEExT5kHwc7aw", "username" => "beinsportsturkiye"],
                     "medyascope" => ["channelId" => "UCNCVuaQDvPrZ4oTKG90iqOA", "username" => "medyascope_tv"],
                     "A Spor" => ["channelId" => "UCJElRTCNEmLemgirqvsW63Q", "username" => "ASpor"], // telif hakkı sebebiyle kaldırıldı
+                    "Halk Televizyonu" => ["channelId" => "UC5avms4sytWlJ5HEpMLNXWg", "username" => "halktelevizyonucom"],
                     
                     // Kaynak: https://x.com/onediocom/status/1854908524146364518
                     // Kaynak 2: https://www.marketingturkiye.com.tr/haberler/youtubeda-reytingi-en-yuksek-gazeteci-kim/

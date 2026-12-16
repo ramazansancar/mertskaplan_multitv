@@ -174,11 +174,18 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
     await page.waitForFunction(() => video.paused);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(base + 'index?channelSize=4&lang=tr');
-    assert.equal(await page.evaluate(() => window.channelList.NTV.username), 'NTV');
+    await page.goto(base + 'index?channelSize=16&lang=tr');
+    const channels = await page.evaluate(() => window.channelList);
+    for (const name of ['NTV', 'TRT Haber', 'Halk TV']) {
+        assert.match(channels[name].m3u8, /^https:\/\/.+\.m3u8/);
+        assert.equal(channels[name].channelId, undefined);
+    }
+    assert.equal(channels['Halk Televizyonu'].username, 'halktelevizyonucom');
+    assert.equal(channels['Haber Global'].username, 'haberglobal');
     await page.locator('.msk-optionsButton').click();
     await page.waitForSelector('#sortable .reorder');
     assert.equal(await page.locator('.channel-columns span').count(), 5);
-    assert.equal(await page.evaluate(() => window.channelList.NTV.username), 'NTV');
+    assert.deepEqual(await page.evaluate(() => window.channelList), channels);
+    assert.equal(await page.locator('#sortable [name="su[]"]').first().inputValue(), channels.NTV.m3u8);
     assert.deepEqual(errors, []);
 });
