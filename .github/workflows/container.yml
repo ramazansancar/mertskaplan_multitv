@@ -51,6 +51,10 @@ jobs:
           base=http://127.0.0.1:8098
           page=$(curl -fsS "$base/?channelSize=4&lang=en")
           grep -Fq 'lang="en"' <<< "$page"
+          # Invalid handles exercise the real /get route without contacting YouTube.
+          status=$(curl -sS -o /tmp/multitv-get.json -w '%{http_code}' "$base/get?username=bad%20handle")
+          test "$status" = 400
+          jq -e '.status == "error" and .cache == false and (.lastUpdate | type == "number")' /tmp/multitv-get.json
           player=$(curl -fsSG --data-urlencode 'streamUrl=https://example.org/live.m3u8' "$base/m3u8")
           grep -Fq 'id="quality"' <<< "$player"
           curl -fsS --compressed "$base/assets/js/hls-player.js" | cmp - assets/js/hls-player.js

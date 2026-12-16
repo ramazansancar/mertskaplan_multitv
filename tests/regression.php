@@ -13,8 +13,11 @@ function check($condition, $message) {
 function renderPage($page, $params) {
     global $work;
     $_GET = $params;
+    $original = $_SERVER['SCRIPT_FILENAME'];
+    $_SERVER['SCRIPT_FILENAME'] = $work . '/' . $page . '.php';
     ob_start();
-    require $work . '/' . $page . '.php';
+    require $_SERVER['SCRIPT_FILENAME'];
+    $_SERVER['SCRIPT_FILENAME'] = $original;
     return ob_get_clean();
 }
 
@@ -48,7 +51,9 @@ foreach ($folders as $dir) {
         copy($file, $work . $dir . '/' . basename($file));
     }
 }
+ob_start();
 require $work . '/get.php';
+check(ob_get_clean() === '', 'Including get.php loads the API without sending JSON');
 
 $calls = 0;
 $response = '{"videoId":"mock0000001","channelName":"Demo","channelId":"UC0000000000000000000001","canonicalBaseUrl":"/@first","canonicalBaseUrl":"/@demo"}';
@@ -81,6 +86,12 @@ foreach ([
     check(getVideoId($invalid, false, $fetch)['status'] === 'error', 'Reject invalid YouTube field');
 }
 check($calls === 0 && !is_dir($work . '/cache'), 'No lookup or cache on rejected request');
+foreach ([[], ['username' => ['demo']], ['channelId' => 'bad']] as $invalid) {
+    $badGet = json_decode(renderPage('get', $invalid), true);
+    check(http_response_code() === 400 && $badGet['status'] === 'error' && !$badGet['cache']
+        && $badGet['data']['videoId'] === null && !is_dir($work . '/cache'), 'Reject invalid get requests before lookup');
+    http_response_code(200);
+}
 $badDetail = json_decode(renderPage('detail', ['channelId' => 'short']), true);
 check(http_response_code() === 400 && $badDetail['data']['videoId'] === null, 'Invalid detail response');
 http_response_code(200);
@@ -149,6 +160,8 @@ $second = getVideoId($unnamed + ['channelName' => 'Other'], false, $fetch);
 check($second['cache'] && $second['data']['name'] === 'Other', 'Warm channel name fallback');
 check(cachedVideo($unnamed)['data']['name'] === null, 'Do not cache caller labels');
 check(getVideoId($unnamed + ['channelName' => []])['data']['name'] === null, 'Validate fallback name');
+$namedGet = json_decode(renderPage('get', $unnamed + $alias), true);
+check($namedGet['data']['name'] === $alias['channelName'] && $namedGet['cache'], 'Get name fallback');
 $namedDetail = json_decode(renderPage('detail', $unnamed + $alias), true);
 check($namedDetail['data']['name'] === $alias['channelName'], 'Detail name fallback');
 $namedEmbed = renderPage('embed', $unnamed + ['channelName' => 'İzmir <TV>']);
@@ -171,8 +184,14 @@ foreach (['offline' => 60, 'unavailable' => 15] as $case => $ttl) {
     check(!getVideoId($channel, false, $fetch)['cache'] && $calls === 2, 'Retry after ' . $ttl);
 }
 
+$get = json_decode(renderPage('get', $id), true);
+check($get['status'] === 'success' && $get['data']['videoId'] === 'mock0000001'
+    && $get['cache'] === true && is_int($get['lastUpdate']), 'Get JSON includes cache and timestamp');
+$getByHandle = json_decode(renderPage('get', ['username' => '@offline']), true);
+check($getByHandle['cache'] && $getByHandle['status'] === 'error' && $getByHandle['data']['videoId'] === null,
+    'Get accepts a handle and returns cached lookup failures as JSON');
 $detail = json_decode(renderPage('detail', $id), true);
-check($detail['data']['videoId'] === 'mock0000001' && !isset($detail['cache']), 'Public detail JSON');
+check($detail['data']['videoId'] === 'mock0000001' && !isset($detail['cache']) && !isset($detail['lastUpdate']), 'Public detail JSON');
 check(renderPage('embed', []) === 'channelId or username is not defined', 'Missing embed ID');
 $embed = renderPage('embed', $id + ['channelName' => 'A & "B"', 'autoplay' => '0']);
 check(strpos($embed, 'mock0000001?autoplay=0&amp;mute=1') !== false, 'Shared embed lookup');
@@ -301,4 +320,4 @@ foreach ($manifest['shortcuts'] as $shortcut) {
     $query = parse_url($shortcut['url'], PHP_URL_QUERY);
     check(!$query || strpos($query, 'channelSize=') === 0, 'Shortcut parameter');
 }
-echo "OK: security, cache, detail, embed, HLS, languages, grid, PWA\n";
+echo "OK: security, cache, get, detail, embed, HLS, languages, grid, PWA\n";

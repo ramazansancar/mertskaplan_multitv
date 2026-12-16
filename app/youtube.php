@@ -169,6 +169,21 @@ function getVideoId($channelInfo, $clearCache = false, $fetch = 'fetchYouTubePag
     return withChannelNameFallback($result, $channelInfo);
 }
 
+// /get reports the server-side cache state. /detail keeps its compact response.
+function sendVideoJson($query, $includeCache) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    $source = Security::videoSource($query);
+    if ($source[1] === '') {
+        http_response_code(400);
+    }
+    $result = withChannelNameFallback(lookupVideoSource($source), $query);
+    if (!$includeCache) {
+        unset($result['cache'], $result['lastUpdate']);
+    }
+    echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+}
+
 // Apply the caller's label after the shared cache has been read or written.
 function withChannelNameFallback($result, $channelInfo) {
     if (($result['data']['name'] === null || $result['data']['name'] === '') && isset($channelInfo['channelName'])) {

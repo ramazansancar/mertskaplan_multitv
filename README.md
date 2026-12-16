@@ -131,6 +131,16 @@ Uygulama yeni bir Redis servisi başlatmaz. Aynı sunucuyu başka projelerle pay
 - Bootstrap 5.2.2 (CSS), 5.2.3 (JS)
 - HLS / [hls.js 1.7.5](assets/js/hls-1.7.5.min.js) (yerel kopya, [sürümün lisansı](https://raw.githubusercontent.com/video-dev/hls.js/v1.7.5/LICENSE))
 
+## YouTube kanal kontrolü
+
+Kanalın yayın bilgilerini tarayıcıdan [kullanıcı adıyla](http://localhost:8098/get?username=medyahaber7) veya [kanal kimliğiyle](http://localhost:8098/get?channelId=UC9iNphB47yGrxMgFd2uVHXQ) sorgulayabilirsiniz. `/get` ve `/get.php` aynı JSON yanıtını verir.
+
+```sh
+curl 'http://localhost:8098/get?username=medyahaber7'
+```
+
+`status` ve `message` sorgu sonucunu, `data` kanal ve video bilgilerini gösterir. `cache: true` yanıtın sunucu önbelleğinden okunduğunu belirtir. `lastUpdate`, kaynağın son sorgulandığı zamanı saniye cinsinden Unix zaman damgası olarak verir. [`/detail`](http://localhost:8098/detail?username=medyahaber7) aynı bilgileri `cache` ve `lastUpdate` alanları olmadan döndürür.
+
 ## Önbellek ve oynatma
 
 YouTube yayın bilgileri ve NTV oynatma listeleri için PHP cURL uzantısını etkinleştirin. PHP kullanıcısının `cache/` dizinine yazabilmesi gerekir. Uygulama dizin yoksa oluşturmayı dener. Önbelleğe yazılamadığında yayın sorguları çalışmaya devam eder.
@@ -175,7 +185,7 @@ Videoya tıklayarak veya boşluk tuşuyla oynatmayı duraklatıp sürdürebilirs
 [app/security.php](app/security.php) içindeki `Security` sınıfı her sayfanın kullandığı alanları doğrular. Orijinal `$_GET` değerleri korunur. HTML ve sayfaya gömülen JSON için çıktı kodlaması ayrı yapılır.
 
 - Kanal kimliği için `UC` ile başlayan 24 karakterlik biçim kullanılır. Kullanıcı adının başındaki `@` isteğe bağlıdır. Geçerli kimlik önceliklidir. Kimlik geçersizse uygun bir kullanıcı adı kullanılabilir.
-- `detail.php` ve `embed.php` geçerli kimlik veya kullanıcı adı bulamazsa önbelleğe ya da YouTube'a başvurmadan HTTP 400 döndürür. Özel listelerde geçersiz kaynaklar atlanır.
+- `get.php`, `detail.php` ve `embed.php` geçerli kimlik veya kullanıcı adı bulamazsa önbelleğe ya da YouTube'a başvurmadan HTTP 400 döndürür. Özel listelerde geçersiz kaynaklar atlanır.
 - Kanal adı en fazla 256 bayt, HTTP veya HTTPS yayın adresi Base64 çözümlemesinden sonra en fazla 8192 bayt olabilir. Kanal sayısı 1 ile 500 arasında olmalıdır. Geçersiz değerlerde 9 kanal seçilir.
 
 ## Yerel test
