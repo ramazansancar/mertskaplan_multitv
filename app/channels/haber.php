@@ -55,7 +55,8 @@ $channels = array(
     //"Medya Haber TV" => ["channelId" => "UC_KlNwS1QQ9QMPRg9dGNHNw", "username" => "MedyaHaberTV1"],
     //"Medya Haber TV" => ["channelId" => "UC7V_iKHenrrXrrhhzOTDWkA", "username" => "medyatvhaber"], // Yine kapanmış :D
     //"Medya Haber TV" => ["channelId" => "UCxUf5m7XNQCjlbxr-FSPIeA", "username" => "HaberMedya2025"], // Kapanmış
-    "Medya Haber TV" => ["channelId" => "UC9iNphB47yGrxMgFd2uVHXQ", "username" => "MEDYATVCANLIYAYIN"], //
+    // "Medya Haber TV" => ["channelId" => "UC9iNphB47yGrxMgFd2uVHXQ", "username" => "MEDYATVCANLIYAYIN"],
+    "Medya Haber TV" => ["channelId" => "UC9iNphB47yGrxMgFd2uVHXQ", "username" => "medyahaber7"],
 
     // Kaynak: https://lab.mertskaplan.com/multitv/tr/1000
     // Haber ve gündem

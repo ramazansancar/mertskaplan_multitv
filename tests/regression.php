@@ -274,6 +274,8 @@ check(isset($catalog['haber']['NTV']['m3u8'], $catalog['haber']['Fatih Altaylı'
     $catalog['belediye']['Ankara Büyükşehir Belediyesi']), 'All preset sources available for selection');
 check(preg_match('~id="channel-data">([^<]+)</script>~', $page, $matches), 'Ordered channel data');
 check(json_decode($matches[1], true)[4]['name'] === 'Hidden', 'Off-screen custom sources available for selection');
+check($catalog['haber']['Medya Haber TV']['username'] === 'medyahaber7'
+    && $catalog['haber']['Medya Haber TV']['channelId'] === 'UC9iNphB47yGrxMgFd2uVHXQ', 'Medya Haber TV source');
 check(count($catalog['partiler']) > 0 && count($catalog['politikaci']) > 0, 'All categories');
 foreach ($catalog as $group) {
     foreach ($group as $channel) {
