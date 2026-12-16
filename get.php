@@ -7,15 +7,7 @@
     Source: https://github.com/ramazansancar/mertskaplan_multitv
 */
 
-function videoSource($channel) {
-    if (!empty($channel['channelId']) && is_string($channel['channelId'])) {
-        return ['channel/', trim($channel['channelId'])];
-    }
-    if (!empty($channel['username']) && is_string($channel['username'])) {
-        return ['@', ltrim(trim($channel['username']), '@')];
-    }
-    return ['', ''];
-}
+require_once __DIR__ . '/security.php';
 
 function videoCachePath($source) {
     // Keep existing ID cache files. Handles have their own namespace.
@@ -29,11 +21,12 @@ function readVideoCache($file) {
     if (!isset($entry['lastUpdate'], $entry['status'], $entry['message'], $entry['data'])
         || !is_int($entry['lastUpdate']) || !is_array($entry['data'])
         || !array_key_exists('videoId', $entry['data'])
-        || !array_key_exists('name', $entry['data'])) {
+        || !array_key_exists('name', $entry['data'])
+        || (isset($entry['data']['name']) && !is_string($entry['data']['name']))) {
         return null;
     }
     if ($entry['status'] === 'success') {
-        if (empty($entry['data']['videoId']) || !is_string($entry['data']['videoId'])) {
+        if (Security::videoId($entry['data']['videoId']) === null) {
             return null;
         }
         $ttl = 3600;
@@ -52,11 +45,12 @@ function readVideoCache($file) {
 
 // Rendering the grid must never wait for a refresh or a network request.
 function cachedVideo($channel) {
-    $source = videoSource($channel);
-    if ($source[1] === '') {
-        return null;
-    }
-    $file = @fopen(videoCachePath($source), 'rb');
+    $source = Security::videoSource($channel);
+    return $source[1] === '' ? null : cachedVideoAtPath(videoCachePath($source));
+}
+
+function cachedVideoAtPath($path) {
+    $file = @fopen($path, 'rb');
     if (!$file) {
         return null;
     }
@@ -94,6 +88,7 @@ function videoResult($html, $error = 'source unavailable') {
                 $data[$key] = $match[1];
             }
         }
+        $data['videoId'] = Security::videoId($data['videoId']);
         // Prefer the second canonical URL as before, without collecting every link.
         $pattern = '/"canonicalBaseUrl":"([^"]+)"/';
         if (preg_match($pattern, $html, $first, PREG_OFFSET_CAPTURE)) {
@@ -112,15 +107,19 @@ function videoResult($html, $error = 'source unavailable') {
 }
 
 function getVideoId($channelInfo, $clearCache = false, $fetch = 'fetchYouTubePage') {
-    $source = videoSource($channelInfo);
+    return lookupVideoSource(Security::videoSource($channelInfo), $clearCache, $fetch);
+}
+
+// Accept only the source pair returned by Security::videoSource().
+function lookupVideoSource($source, $clearCache = false, $fetch = 'fetchYouTubePage') {
     if ($source[1] === '') {
         return videoResult(false, 'channelId or username is not defined');
     }
-    if (!$clearCache && ($hit = cachedVideo($channelInfo))) {
+    $path = videoCachePath($source);
+    if (!$clearCache && ($hit = cachedVideoAtPath($path))) {
         return $hit;
     }
 
-    $path = videoCachePath($source);
     if (!is_dir(dirname($path))) {
         @mkdir(dirname($path), 0755, true);
     }

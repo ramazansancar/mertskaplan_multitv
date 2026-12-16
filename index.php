@@ -6,9 +6,9 @@
     Licence: MIT Licence - https://github.com/ramazansancar/mertskaplan_multitv/blob/main/LICENSE
     Source: https://github.com/ramazansancar/mertskaplan_multitv
 */
-    $type = isset($_GET['type']) && is_string($_GET['type']) ? $_GET['type'] : null;
     $footer = "";
 
+    require_once __DIR__ . '/security.php';
     require_once __DIR__ . '/i18n.php';
     require_once __DIR__ . '/player.php';
 
@@ -39,41 +39,12 @@
         return base64_encode($result);
     }
 
-    function channelField($field, $key) {
-        if (!isset($_GET[$field]) || !is_array($_GET[$field]) || !isset($_GET[$field][$key])) {
-            return '';
-        }
-        $value = $_GET[$field][$key];
-        return is_string($value) && preg_match('//u', $value) ? trim($value) : '';
-    }
-
-    if (isset($_GET['cn']) && is_array($_GET['cn']) && (isset($_GET['ci']) || isset($_GET['cu']) || isset($_GET['su']))) {
-        $channels = [];
-        foreach ($_GET['cn'] as $key => $unused) {
-            $name = channelField('cn', $key);
-            $id = channelField('ci', $key);
-            $username = channelField('cu', $key);
-            $stream = channelField('su', $key);
-            if ($name === '') {
-                continue;
-            }
-            if ($id !== '' || $username !== '') {
-                $channels[$name] = ['channelId' => $id, 'username' => $username];
-            } elseif ($stream !== '') {
-                $channels[$name] = ['m3u8' => $stream];
-            }
-        }
-    } else {
+    $type = Security::channelType($_GET);
+    $channelSize = Security::channelSize($_GET);
+    $channels = Security::customChannels($_GET, $channelSize);
+    if ($channels === null) {
         switch($type) {
-            case 'siyasi':
-            case 'siyasiler':
-            case 'siyaset':
-            case 'siyasal':
-            case 'politik':
-            case 'politikacı':
             case 'politikaci':
-            case 'politikacilar':
-            case 'politikacılar':
                 $footer = 'Sadece aktif olan siyasetçiler listelenmiştir. Eklenmesini istediğiniz politikacılar için <a href="https://github.com/ramazansancar/mertskaplan_multitv/issues/new">buraya</a> tıklayarak bize ulaşabilirsiniz.';
                 $channels = array(
                     "Recep Tayyip Erdoğan" => ["channelId" => "UCiHR69jCQX8uoH-B1tX6lzg", "username" => "rterdogan"],
@@ -90,7 +61,6 @@
                 );
                 break;
             
-            case 'parti':
             case 'partiler':
                 $footer = 'Sadece aktif olan siyasi partiler listelenmiştir. Eklenmesini/aktif edilmesini istediğiniz partiler için <a href="https://github.com/ramazansancar/mertskaplan_multitv/issues/new">buraya</a> tıklayarak bize ulaşabilirsiniz.';
                 # Kaynak: https://www.yargitaycb.gov.tr/documents/ek-1711443302.pdf | https://www.yargitaycb.gov.tr/item/1088/faaliyette-olan-siyasi-partiler
@@ -240,8 +210,6 @@
                 break;
 
             case 'haber':
-            case '':
-            case null:
             default:
                 $footer = 'Sadece aktif olan haber kanalları listelenmiştir. Eklenmesini istediğiniz kanallar için <a href="https://github.com/ramazansancar/mertskaplan_multitv/issues/new">buraya</a> tıklayarak bize ulaşabilirsiniz.';
                 $channels = array(
@@ -306,7 +274,6 @@
                 break;
 
             case 'belediye':
-            case 'belediyeler':
                 $footer = 'Sadece aktif olan belediyeler listelenmiştir. Eklenmesini istediğiniz belediyeler için <a href="https://github.com/ramazansancar/mertskaplan_multitv/issues/new">buraya</a> tıklayarak bize ulaşabilirsiniz.';
                 $channels = array(
                     "Ankara Büyükşehir Belediyesi" => ["channelId" => "UCHPDorZxpe9c6WDnXKHCjYA", "username" => "ankarabbld"],
@@ -337,11 +304,8 @@
         $channels = array_filter($channels, function ($channel) {
             return !empty($channel['channelId']) || !empty($channel['username']) || !empty($channel['m3u8']);
         });
+        $channels = array_slice($channels, 0, $channelSize, true);
     }
-
-    // Older installed shortcuts pass "channel" instead of "channelSize".
-    $size = isset($_GET['channelSize']) ? $_GET['channelSize'] : (isset($_GET['channel']) ? $_GET['channel'] : 9);
-    $channelSize = filter_var(is_scalar($size) ? $size : 9, FILTER_VALIDATE_INT, ['options' => ['default' => 9, 'min_range' => 1]]);
 
     if($channelSize <= 1) {
         $rowClass = 'w-100 h-100 justify-content-center align-items-center m-0';
@@ -355,8 +319,7 @@
         $rowClass = 'row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 row-cols-xxl-5 justify-content-center align-items-center m-0';
     }
 
-    $channels = array_slice($channels, 0, $channelSize, true);
-    $autoplay = playerOption('autoplay');
+    $autoplay = Security::playerOption($_GET, 'autoplay');
     $mute = 1;
 ?>
 <!doctype html>
@@ -373,7 +336,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://labs.ramazansancar.com.tr/multitv/" />
     <meta property="og:image" content="assets/img/screenshots/screenshot-1280.jpg" />
-    <meta property="og:locale" content="<?=html($i18n['locale'])?>" />
+    <meta property="og:locale" content="<?=Security::html($i18n['locale'])?>" />
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:creator" content="">
     <meta name="twitter:title" content="Multi TV - Haber kanallarını aynı anda izle">
@@ -456,16 +419,17 @@
             if (!empty($channel['m3u8'])) {
                 $src = 'm3u8?' . http_build_query(['streamUrl' => $channel['m3u8']] + $options, '', '&');
             } else {
-                $cached = cachedVideo($channel);
+                $source = Security::videoSource($channel);
+                $cached = $source[1] !== '' ? cachedVideoAtPath(videoCachePath($source)) : null;
                 $src = $cached
-                    ? youtubePlayerUrl($cached, $channel, $autoplay, $mute)
+                    ? youtubePlayerUrl($cached, $source, $autoplay, $mute)
                     : 'embed?' . http_build_query(array_filter($channel) + $options, '', '&');
             }
         ?>
             <div class="col msk-aspectRatio text-center p-0 position-relative">
                 <?php if ($cached) channelBadge($name, true); ?>
                 <?php if ($defer): ?><template class="deferred-player"><?php endif; ?>
-                <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="<?=html($src)?>" title="<?=html($name)?>" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
+                <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="<?=Security::html($src)?>" title="<?=Security::html($name)?>" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
                 <?php if ($defer): ?></template><?php endif; ?>
             </div>
         <?php endforeach; ?>
@@ -491,17 +455,17 @@
                 </svg>
                 <span>Multi TV | <?php echo $i18n['settings']; ?></span></h4>
             <div>
-                <button type="button" class="btn-fullsc btn-close-white" data-bs-dismiss="offcanvas" id="fullscreen" aria-label="<?=html($i18n['fullscreen'])?>"></button>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="<?=html($i18n['close'])?>"></button>
+                <button type="button" class="btn-fullsc btn-close-white" data-bs-dismiss="offcanvas" id="fullscreen" aria-label="<?=Security::html($i18n['fullscreen'])?>"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="<?=Security::html($i18n['close'])?>"></button>
             </div>
         </div>
         <div class="offcanvas-body">
             <h5>Yayın Tipi</h5>
             <div class="btn-group w-100" role="group" aria-label="<?php echo $i18n['settings']; ?>">
-                <a type="button" class="btn btn-outline-info rounded-0<?=($type == 'haber' || $type == '' || $type == null)  ? ' active' : ''?>" href="?type=haber">Haber</a>
-                <a type="button" class="btn btn-outline-info rounded-0<?=($type == 'siyasi' || $type == 'siyasiler' || $type == 'siyaset' || $type == 'siyasal' || $type == 'politik' || $type == 'politikacı' || $type == 'politikaci' || $type == 'politikacilar' || $type == 'politikacılar')  ? ' active' : ''?>" href="?type=politikaci">Politikacı</a>
-                <a type="button" class="btn btn-outline-info rounded-0<?=($type == 'parti' || $type == 'partiler')  ? ' active' : ''; ?>" href="?type=partiler">Partiler</a>
-                <a type="button" class="btn btn-outline-info rounded-0<?=($type == 'belediye' || $type == 'belediyeler')  ? ' active' : ''; ?>" href="?type=belediye">Belediye</a>
+                <a type="button" class="btn btn-outline-info rounded-0<?=$type === 'haber' ? ' active' : ''?>" href="?type=haber">Haber</a>
+                <a type="button" class="btn btn-outline-info rounded-0<?=$type === 'politikaci' ? ' active' : ''?>" href="?type=politikaci">Politikacı</a>
+                <a type="button" class="btn btn-outline-info rounded-0<?=$type === 'partiler' ? ' active' : ''?>" href="?type=partiler">Partiler</a>
+                <a type="button" class="btn btn-outline-info rounded-0<?=$type === 'belediye' ? ' active' : ''?>" href="?type=belediye">Belediye</a>
             </div>
 
             <h2 class="h5"><?php echo $i18n['number-of-channels']; ?></h2>
@@ -524,10 +488,10 @@
 
                 <h2 class="mt-4 h5"><?=$i18n['change-channels']?></h2>
                 <span class="form-text">YouTube kanal kimliği, kullanıcı adı veya M3U8 yayın adresi girin.</span>
-                <script type="application/json" id="channel-data"><?=json_encode($settings, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)?></script>
+                <script type="application/json" id="channel-data"><?=Security::jsonForHtml($settings)?></script>
                 <template id="channel-row">
                     <div class="input-group mt-1">
-                        <input aria-label="<?=html($i18n['channel-name'])?>" placeholder="<?=html($i18n['channel-name'])?>" name="cn[]" class="form-control rounded-0">
+                        <input aria-label="<?=Security::html($i18n['channel-name'])?>" placeholder="<?=Security::html($i18n['channel-name'])?>" name="cn[]" class="form-control rounded-0">
                         <button type="button" class="reorder btn btn-light rounded-0" aria-label="Sırala" title="Sürükleyin veya yukarı ve aşağı ok tuşlarını kullanın">↕</button>
                         <input aria-label="M3U8" placeholder="M3U8" name="su[]" class="form-control rounded-0">
                         <input aria-label="YouTube @" placeholder="YouTube @" name="cu[]" class="form-control rounded-0">

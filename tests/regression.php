@@ -37,25 +37,27 @@ $root = dirname(__DIR__);
 foreach (['get', 'detail', 'embed', 'player', 'm3u8', 'index'] as $script) {
     copy($root . '/' . $script . '.php', $work . '/' . $script . '.php');
 }
+// Both the temporary entry points and the project's language loader use the same class.
+file_put_contents($work . '/security.php', '<?php require_once ' . var_export($root . '/security.php', true) . ';');
 require $work . '/get.php';
 
 $calls = 0;
-$response = '{"videoId":"mock0000001","channelName":"Demo","channelId":"demo","canonicalBaseUrl":"/@first","canonicalBaseUrl":"/@demo"}';
+$response = '{"videoId":"mock0000001","channelName":"Demo","channelId":"UC0000000000000000000001","canonicalBaseUrl":"/@first","canonicalBaseUrl":"/@demo"}';
 $fetch = function ($url) use (&$calls, &$response) {
     $calls++;
     return $response;
 };
-$id = ['channelId' => 'demo'];
+$id = ['channelId' => 'UC0000000000000000000001'];
 $result = getVideoId($id, false, $fetch);
 check(!$result['cache'] && $result['data']['username'] === 'demo', 'YouTube metadata');
 for ($i = 0; $i < 9; $i++) {
     check(getVideoId($id, false, $fetch)['cache'], 'Warm lookup');
 }
 check($calls === 1, 'One successful lookup per ten requests');
-check(cachedVideo(['username' => 'demo']) === null, 'Separate handle and ID keys');
+check(cachedVideo(['username' => $id['channelId']]) === null, 'Separate handle and ID keys');
 check(getVideoId([], false, $fetch)['status'] === 'error' && $calls === 1, 'Missing ID');
 
-$path = videoCachePath(videoSource($id));
+$path = videoCachePath(Security::videoSource($id));
 $result['lastUpdate'] = time() - 3600;
 file_put_contents($path, json_encode($result));
 check(!getVideoId($id, false, $fetch)['cache'], 'Refresh expired success');
@@ -73,7 +75,7 @@ foreach (['offline' => 60, 'unavailable' => 15] as $case => $ttl) {
     }
     check($calls === 1, 'One negative lookup per ten requests');
     $entry['lastUpdate'] = time() - $ttl;
-    file_put_contents(videoCachePath(videoSource($channel)), json_encode($entry));
+    file_put_contents(videoCachePath(Security::videoSource($channel)), json_encode($entry));
     check(!getVideoId($channel, false, $fetch)['cache'] && $calls === 2, 'Retry after ' . $ttl);
 }
 
@@ -88,7 +90,7 @@ check(renderPage('m3u8', ['streamUrl' => 'invalid']) === 'Invalid stream URL', '
 $stream = 'https://example.org/live.m3u8?sig=a%2Bb&n=2';
 foreach ([$stream, base64_encode($stream)] as $source) {
     $player = renderPage('m3u8', ['streamUrl' => $source, 'autoplay' => '0']);
-    check(strpos($player, 'data-src="' . html($stream) . '"') !== false, 'Preserve stream URL');
+    check(strpos($player, 'data-src="' . Security::html($stream) . '"') !== false, 'Preserve stream URL');
     check(strpos($player, 'preload="none"') !== false, 'Disabled autoplay');
 }
 
@@ -108,7 +110,7 @@ file_put_contents($work . '/i18n.php', '<?php require ' . var_export($root . '/i
 $page = renderPage('index', [
     'lang' => 'fr', 'channel' => '4',
     'cn' => ['Demo', 'Cold', 'Handle', 'HLS', 'Hidden'],
-    'ci' => ['demo', 'cold'], 'cu' => [2 => 'handle'], 'su' => [3 => $stream, 4 => $stream],
+    'ci' => [$id['channelId'], 'UC0000000000000000000002'], 'cu' => [2 => 'handle'], 'su' => [3 => $stream, 4 => $stream],
 ]);
 check(strpos($page, 'lang="fr"') !== false && strpos($page, 'Paramètres') !== false, 'Explicit language');
 check(substr_count($page, '<iframe ') === 4, 'Legacy channel count');
@@ -122,4 +124,4 @@ foreach ($manifest['shortcuts'] as $shortcut) {
     $query = parse_url($shortcut['url'], PHP_URL_QUERY);
     check(!$query || strpos($query, 'channelSize=') === 0, 'Shortcut parameter');
 }
-echo "OK: cache, detail, embed, HLS, languages, grid, PWA\n";
+echo "OK: security, cache, detail, embed, HLS, languages, grid, PWA\n";
