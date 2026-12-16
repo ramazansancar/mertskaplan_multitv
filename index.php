@@ -6,22 +6,21 @@
     Licence: MIT Licence - https://github.com/ramazansancar/mertskaplan_multitv/blob/main/LICENSE
     Source: https://github.com/ramazansancar/mertskaplan_multitv
 */
-    $footer = "";
-
     require_once __DIR__ . '/app/security.php';
     require __DIR__ . '/app/i18n.php';
     require_once __DIR__ . '/app/player.php';
 
+    require_once __DIR__ . '/app/catalog.php';
+
     $type = Security::channelType($_GET);
     $channelSize = Security::channelSize($_GET);
-    $channels = Security::customChannels($_GET, $channelSize);
-    if ($channels === null) {
-        // Security::channelType returns a fixed catalog name.
-        require __DIR__ . '/app/channels/' . $type . '.php';
-        $channels = array_filter($channels, function ($channel) {
-            return !empty($channel['channelId']) || !empty($channel['username']) || !empty($channel['m3u8']);
-        });
-        $channels = array_slice($channels, 0, $channelSize, true);
+    $footers = [];
+    $catalog = channelCatalog($footers);
+    $custom = Security::customChannels($_GET, Security::MAX_CHANNELS);
+    $footer = $custom === null ? $footers[$type] : '';
+    $channels = array_slice($custom === null ? $catalog[$type] : $custom, 0, $channelSize, true);
+    if ($custom !== null) {
+        $catalog['custom'] = $custom;
     }
 
     if($channelSize <= 1) {
@@ -64,8 +63,10 @@
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/embeds.css?v=2">
     <link rel="stylesheet" href="assets/css/settings.css?v=1">
+    <link rel="stylesheet" href="assets/css/channel-picker.css?v=1">
     <script defer src="assets/js/bootstrap.bundle-5.2.3.min.js"></script>
-    <script defer src="assets/js/multitv.js?v=3"></script>
+    <script defer src="assets/js/channel-picker.js?v=1"></script>
+    <script defer src="assets/js/multitv.js?v=4"></script>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="assets/img/logo/multitv-192.png">
@@ -124,7 +125,7 @@
 </head>
 <body class="text-bg-dark">
     <div class="msk-container msk-aspectRatio">
-        <div class="<?=$rowClass?> msk-aspectRatio justify-content-center align-items-center m-0">
+        <div id="screen-grid" class="<?=$rowClass?> msk-aspectRatio justify-content-center align-items-center m-0">
         <?php
         $settings = [];
         $cachedChannels = cachedVideos($channels);
@@ -157,6 +158,7 @@
             <kbd class="text-center text-white font-weight-bold" style="font-size:10px;">*<?=($footer) ? $footer : "";?></kbd>
         </div>
     <?php } ?>
+    <?php require __DIR__ . '/app/views/channel-picker.php'; ?>
     <?php require __DIR__ . '/app/views/settings.php'; ?>
 </body>
 </html>

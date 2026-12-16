@@ -43,7 +43,10 @@
                 <input type="hidden" name="lang" value="<?=$lang?>">
             <?php endif; ?>
             <div class="editor-heading">
-                <h2><?=$i18n['change-channels']?></h2>
+                <div class="editor-title">
+                    <h2><?=$i18n['change-channels']?></h2>
+                    <button id="open-picker" type="button" data-bs-dismiss="offcanvas"><?=$i18n['picker-open']?></button>
+                </div>
                 <div class="form-check form-switch">
                     <input type="hidden" value="off" name="autoplay">
                     <input class="form-check-input" type="checkbox" role="switch" id="autoplay" name="autoplay"<?=$autoplay ? ' checked' : ''?>>

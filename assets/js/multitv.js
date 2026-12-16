@@ -4,7 +4,11 @@ var channelList;
 (() => {
     const data = document.getElementById('channel-data');
     const channels = JSON.parse(data.textContent);
-    channelList = Object.fromEntries(channels.map(({ name, ...channel }) => [name, channel]));
+    function updateChannelList() {
+        channelList = Object.fromEntries(channels.map(({ name, ...channel }) => [name, channel]));
+    }
+    updateChannelList();
+    data.remove();
 
     // Native iframe lazy loading can still prefetch several screens of video.
     const pending = document.querySelectorAll('.deferred-player');
@@ -34,11 +38,12 @@ var channelList;
         return row;
     }
 
+    const shortcuts = Array.from(panel.querySelectorAll('a[href^="?"]'),
+        link => [link, new URLSearchParams(link.search)]);
     panel.addEventListener('show.bs.offcanvas', () => {
-        // Keep custom lists in one place until the panel actually needs its links.
-        for (const link of panel.querySelectorAll('a[href^="?"]')) {
+        // A quick assignment can change the URL while the settings panel is closed.
+        for (const [link, target] of shortcuts) {
             const params = new URLSearchParams(location.search);
-            const target = new URLSearchParams(link.search);
             if (target.has('channelSize')) {
                 params.delete('channel');
                 params.set('channelSize', target.get('channelSize'));
@@ -52,13 +57,24 @@ var channelList;
             link.search = params.toString();
         }
 
+        if (list.childElementCount) return;
         const rows = document.createDocumentFragment();
         for (const channel of channels) {
             rows.appendChild(channelRow(channel));
         }
         list.appendChild(rows);
-        data.remove();
-    }, { once: true });
+    });
+
+    setupChannelPicker(channels, changed => {
+        updateChannelList();
+        // Leave any unrelated changes in the manual editor intact.
+        if (!list.childElementCount) return;
+        for (const index of changed) {
+            const row = channelRow(channels[index]);
+            if (list.children[index]) list.children[index].replaceWith(row);
+            else list.appendChild(row);
+        }
+    });
 
     document.getElementById('add').addEventListener('click', () => {
         const row = channelRow();
