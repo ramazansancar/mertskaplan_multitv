@@ -218,8 +218,6 @@
                     //"TV8" => ["m3u8" => base64_encode("https://slave.ramazansancar.workers.dev/proxy?url=aHR0cHM6Ly90djguZGFpb25jZG4ubmV0L3R2OC90djgubXNoaWZ0Lm1lZGlhL3BsYXlpc3QubXNoaWZ0P2FwcD10djg%2FYXBwPXR2OF9tZWRpYV9wbGF5aXN0JmNlPTMmcHBpZD03YjZkNjIyOTk4NGUxNjBjYTQxM2U3YmRlOTVmOWQ3&headers=e30=")], // https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788&ce=3&ppid=7b6d6229984e160ca413e7bde95f9dd7
                     //"TV8.5" => ["m3u8" => "https://mn-nl.mncdn.com/tvnet/tvnet/playlist.m3u8"],
                     "NTV" => ["channelId" => "UC9TDTjbOjFB9jADmPhSAPsw", "username" => "NTV"],
-                    //"CNN Türk" => ["channelId" => "UCV6zcRug6Hqp1UX_FdyUeBg", "username" => "cnnturk"], // Diğer uygulamalarda oynatma, video sahibi tarafından devre dışı bırakıldı
-                    //"Habertürk" => ["channelId" => "UCn6dNfiRE_Xunu7iMyvD7AA", "username" => "haberturktv"], // Diğer uygulamalarda oynatma, video sahibi tarafından devre dışı bırakıldı
                     "Haber Global" => ["channelId" => "UCtc-a9ZUIg0_5HpsPxEO7Qg", "username" => "haberglobal"],
                     "TRT Haber" => ["channelId" => "UCBgTP2LOFVPmq15W-RH-WXA", "username" => "trthaber"],
                     "A Haber" => ["channelId" => "UCKQhfw-lzz0uKnE1fY1PsAA", "username" => "ahaber"], // telif hakkı sebebiyle kaldırıldı
@@ -228,12 +226,7 @@
                     "24 TV" => ["channelId" => "UCN7VYCsI4Lx1-J4_BtjoWUA", "username" => "YirmidortTV"],
                     "TGRT Haber" => ["channelId" => "UCzgrZ-CndOoylh2_e72nSBQ", "username" => "tgrthaber"],
                     "KRT TV" => ["channelId" => "UCVKWwHoLwUMMa80cu_1uapA", "username" => "KRTCANLI"],
-                    //"TELE 1" => ["channelId" => "UCoHnRpOS5rL62jTmSDO5Npw", "username" => "Tele1comtr"], (Kayyum atandığı için kanala erişilemiyor)
-                    //"Bloomberg HT" => ["channelId" => "UCApLxl6oYQafxvykuoC2uxQ", "username" => "bloomberght"], // Diğer uygulamalarda oynatma, video sahibi tarafından devre dışı bırakıldı
                     "Ulusal Kanal" => ["channelId" => "UC6T0L26KS1NHMPbTwI1L4Eg", "username" => "ulusalkanalTV"],
-                    //----"TVNET" => ["channelId" => "UC8rh34IlJTN0lDZlTwzWzjg", "username" => "TVNET"],
-                    //"Ülke TV" => ["channelId" => "UCi65FGbYYj-OzJm2luB_fNQ", "username" => "ulketv"], // Kanal taşınmış
-                    //"Ülke TV Canlı Yayın" => ["channelId" => "UCT1GDGt-pNYZ4E0kanZHUKQ", "username" => "UlkeTVCanliYayin"], // Artık canlı yayınları dailymotion üzerinden yapıyor
                     "Bengü Türk" => ["channelId" => "UChNgvcVZ_ggDdZ0zCcuuzFw", "username" => "tvbenguturk"],
                     //"Kanal D" => ["channelId" => "UCFoe1tg8MuHjRzmqXtV816A", "username" => "kanald"], // Canlı yayın yok!
                     //"Show TV" => ["channelId" => "UC9JMe_We017gYrRc7kZHgmg", "username" => "showtv"], // Diğer uygulamalarda oynatma, video sahibi tarafından devre dışı bırakıldı
@@ -270,6 +263,31 @@
                     //"Medya Haber TV" => ["channelId" => "UC7V_iKHenrrXrrhhzOTDWkA", "username" => "medyatvhaber"], // Yine kapanmış :D
                     //"Medya Haber TV" => ["channelId" => "UCxUf5m7XNQCjlbxr-FSPIeA", "username" => "HaberMedya2025"], // Kapanmış
                     "Medya Haber TV" => ["channelId" => "UC9iNphB47yGrxMgFd2uVHXQ", "username" => "MEDYATVCANLIYAYIN"], //
+
+                    // Kaynak: https://lab.mertskaplan.com/multitv/tr/1000
+                    // Haber ve gündem
+                    "CNN Türk" => ["channelId" => "UCV6zcRug6Hqp1UX_FdyUeBg", "username" => "cnnturk"],
+                    "Habertürk" => ["channelId" => "UCn6dNfiRE_Xunu7iMyvD7AA", "username" => "haberturktv"],
+                    "TVNET" => ["channelId" => "UC8rh34IlJTN0lDZlTwzWzjg", "username" => "TVNET"],
+                    "TELE 1" => ["m3u8" => "https://tele1-live.ercdn.net/tele1/tele1.m3u8"],
+                    "DHA Canlı" => ["m3u8" => "https://603c568fccdf5.streamlock.net/live/dhaweb1_C5efC/playlist.m3u8"],
+                    "TBMM TV" => ["m3u8" => "https://meclistv-live.ercdn.net/meclistv/meclistv.m3u8"],
+                    "İlke TV" => ["m3u8" => "https://stream.ilketv.com.tr/hls/ilkecanli.m3u8"],
+                    "Ülke TV" => ["m3u8" => "https://livetv.radyotvonline.net/kanal7live/ulketv/playlist.m3u8"],
+                    "Akit TV" => ["channelId" => "UCbaLyHJp6S9Lsj6oT9aJsQw", "username" => "akittv"],
+                    "TYT Türk" => ["m3u8" => "https://tytturk-live.ercdn.net/tytturk/tytturk.m3u8"],
+                    "Lider Haber" => ["channelId" => "UCgH3Vo5DVMsrbDSUoSecm0Q", "username" => "liderhabertv"],
+                    "TRT World" => ["m3u8" => "https://tv-trtworld.medya.trt.com.tr/master.m3u8"],
+
+                    // Ekonomi ve finans
+                    "Bloomberg HT" => ["m3u8" => "https://tv.ensonhaber.com/bloomberght/bloomberght.m3u8"],
+                    "CNBC-e" => ["channelId" => "UCaO-M1dXacMwtyg0Pvovk4w", "username" => "cnbce"],
+                    "Finans Turk" => ["m3u8" => "https://yayin30.haber100.com/live/finansturk/playlist.m3u8"],
+
+                    // Yerel ve bölgesel haber
+                    "KOZA TV" => ["channelId" => "UC4Ohyy56H4EZAy0Pagsv3iA", "username" => "KozaTv"],
+                    "AS TV" => ["m3u8" => "https://live.artidijitalmedya.com/artidijital_astv/astv/chunks.m3u8"],
+                    "NİL RTV" => ["channelId" => "UCILCXTQPze_XYBMYtWCIimQ", "username" => "Nilradyotv"],
                 );
                 break;
 
