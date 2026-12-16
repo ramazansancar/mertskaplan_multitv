@@ -5,6 +5,16 @@ final class Security
     const MAX_CHANNELS = 500;
     const MAX_NAME_BYTES = 256;
     const MAX_URL_BYTES = 8192;
+    const DEFAULT_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+
+    public static function browserUserAgent($server)
+    {
+        $agent = isset($server['HTTP_USER_AGENT']) ? $server['HTTP_USER_AGENT'] : '';
+        if (!is_string($agent) || strlen($agent) > 512 || !preg_match('/\A[\x21-\x7e][\x20-\x7e]*\z/', $agent)) {
+            return self::DEFAULT_USER_AGENT;
+        }
+        return $agent;
+    }
 
     public static function channelId($value)
     {
