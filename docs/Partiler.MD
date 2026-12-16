@@ -4,7 +4,7 @@
 
 **Son kontrol 16 Aralık 2026.** Başsavcılığın tablosunda adı ve kuruluş tarihi bulunan 189 parti listelenmiştir. Adı ve tarihi boş üç satır dışarıda bırakılmıştır. Kısa adı belirtilmeyen kayıtlarda “—” kullanılır. Tarihler sicilde yer aldığı şekliyle gösterilir. [Kuruluş tarihine göre resmî PDF](https://www.yargitaycb.gov.tr/sipars/pdf) güncellenebilir.
 
-Multi TV’nin **Partiler** ekranı [yayın adresi tanımlanmış kanalları](app/channels/partiler.php) kullanır. Burada bir partinin yer alması, uygulamada yayını olduğu anlamına gelmez. [Kullanım ve kanal düzenleme](README.md#kullanım) bölümünden kendi listenizi oluşturabilirsiniz.
+Multi TV’nin **Partiler** ekranı [yayın adresi tanımlanmış kanalları](../app/channels/partiler.php) kullanır. Burada bir partinin yer alması, uygulamada yayını olduğu anlamına gelmez. [Kullanım ve kanal düzenleme](../README.md#kullanım) bölümünden kendi listenizi oluşturabilirsiniz.
 
 | Sıra | Parti adı | Kısa adı | Kuruluş tarihi |
 | ---: | --- | --- | --- |

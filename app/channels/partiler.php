@@ -1,6 +1,6 @@
 <?php
 $footer = 'Sadece aktif olan siyasi partiler listelenmiştir. Eklenmesini/aktif edilmesini istediğiniz partiler için <a href="https://github.com/ramazansancar/mertskaplan_multitv/issues/new">buraya</a> tıklayarak bize ulaşabilirsiniz.';
-// Parti bilgileri ve sıralama için Partiler.MD dosyasına bakın.
+// Parti bilgileri ve sıralama için docs/Partiler.MD dosyasına bakın.
 $channels = array(
     // Yorum satırındaki kanallar oynatıcıda gösterilmez.
     "Demokrat Parti (DP)" => ["channelId" => "UCu-bqQCx6GJry6glbuanLIA", "username" => ""],

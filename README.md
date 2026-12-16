@@ -30,7 +30,7 @@ Aramayı kategori filtresiyle birlikte kullanabilirsiniz. Hızlı listede yaptı
 
 Aynı düzeni yeniden açmak için bağlantıyı yer imlerine ekleyebilirsiniz. Özel yayın adresleri de bağlantıya girer. Gizli erişim bilgileri içeren bağlantıları paylaşmayın.
 
-Kaynaklar [kanal listelerinde](app/channels/) tanımlanır. [Siyasi partiler ve kuruluş tarihleri](Partiler.MD) ayrı bir başvuru listesidir. Yayınların erişilebilirliği ve gömülü oynatma izinleri yayıncıya bağlıdır.
+Kaynaklar [kanal listelerinde](app/channels/) tanımlanır. [Siyasi partiler ve kuruluş tarihleri](docs/Partiler.MD) ayrı bir başvuru listesidir. Yayınların erişilebilirliği ve gömülü oynatma izinleri yayıncıya bağlıdır.
 
 ## Docker ile çalıştırma
 
@@ -122,7 +122,7 @@ Uygulama yeni bir Redis servisi başlatmaz. Aynı sunucuyu başka projelerle pay
 | [app/](app/) | YouTube, NTV, oynatıcı, dil seçimi, doğrulama ve önbellek kodu |
 | [assets/](assets/), [i18n/](i18n/) | Yerel arayüz dosyaları ve Türkçe, İngilizce, Fransızca, İspanyolca metinler |
 | [docker/](docker/), [tests/](tests/) | Lighttpd ve PHP yapılandırması, otomatik kontroller |
-| [docs/](docs/) | [Redis rehberi](docs/redis.md) ve [geçmiş sürüm notları](docs/CHANGELOG.md) |
+| [docs/](docs/) | [Siyasi partiler](docs/Partiler.MD), [Redis rehberi](docs/redis.md) ve [geçmiş sürüm notları](docs/CHANGELOG.md) |
 
 ## Technologies / Teknolojiler
 
