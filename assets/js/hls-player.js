@@ -4,7 +4,6 @@
     const quality = document.getElementById('quality');
     const audio = document.getElementById('audio-track');
     const subtitles = document.getElementById('subtitle-track');
-    const unmute = document.getElementById('unmute-audio');
     const error = document.getElementById('playback-error');
     const url = video.dataset.src;
     const nativeHls = video.canPlayType('application/vnd.apple.mpegurl');
@@ -118,30 +117,6 @@
         options(subtitles, choices, visible);
     }
 
-    function finishPause() {
-        // hls.js can resume on the first timeupdate before the pause event arrives.
-        if (!video.paused) video.pause();
-    }
-
-    function togglePlayback() {
-        if (video.paused) {
-            video.removeEventListener('pause', finishPause);
-            video.play().catch(() => {});
-        } else {
-            video.addEventListener('pause', finishPause, { once: true });
-            video.pause();
-        }
-    }
-
-    function syncAudioButton() {
-        unmute.hidden = !audioOnly || !video.muted;
-    }
-    video.addEventListener('volumechange', syncAudioButton);
-    unmute.addEventListener('click', () => {
-        video.muted = false;
-        if (video.paused) togglePlayback();
-    });
-
     function switchSource(source) {
         if (Number.isFinite(video.duration)) resumePosition = video.currentTime;
         else if (video.duration === Infinity) resumePosition = -1;
@@ -149,7 +124,7 @@
         video.autoplay = wantsPlay;
         if (source) preferredAudio = source.url;
         audioOnly = source;
-        syncAudioButton();
+        document.body.classList.toggle('audio-mode', !!source);
         openHls(source ? source.url : url);
     }
 
@@ -211,7 +186,6 @@
     });
 
     function releaseHls() {
-        video.removeEventListener('pause', finishPause);
         const hls = window.hls;
         window.hls = null;
         if (hls) hls.destroy();
@@ -220,7 +194,7 @@
     function useNative() {
         releaseHls();
         audioOnly = null;
-        syncAudioButton();
+        document.body.classList.remove('audio-mode');
         options(quality, [], '');
         options(audio, [], '');
         options(subtitles, [], '');
@@ -323,36 +297,6 @@
         if (!tracks) continue;
         for (const event of ['addtrack', 'removetrack', 'change']) tracks.addEventListener(event, renderTracks);
     }
-    document.getElementById('center-playback').addEventListener('click', () => {
-        menu.open = false;
-        togglePlayback();
-    });
-    video.addEventListener('click', event => {
-        // Leave the browser's media control bar to handle its own clicks.
-        if (event.button !== 0 || event.offsetY > video.clientHeight - 42) return;
-        event.preventDefault();
-        menu.open = false;
-        togglePlayback();
-    });
-    document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') menu.open = false;
-        if (event.ctrlKey || event.altKey || event.metaKey || menu.contains(event.target) || event.target === unmute) return;
-        switch (event.key.toLowerCase()) {
-            case ' ': togglePlayback(); break;
-            case 'm': video.muted = !video.muted; break;
-            case 'f':
-                if (document.fullscreenElement) document.exitFullscreen();
-                else if (document.body.requestFullscreen) document.body.requestFullscreen();
-                else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
-                break;
-            case 'arrowup': video.volume = Math.min(1, video.volume + 0.1); break;
-            case 'arrowdown': video.volume = Math.max(0, video.volume - 0.1); break;
-            case 'arrowright': video.currentTime += 5; break;
-            case 'arrowleft': video.currentTime = Math.max(0, video.currentTime - 5); break;
-            default: return;
-        }
-        event.preventDefault();
-    });
     window.addEventListener('pagehide', event => {
         if (!event.persisted) releaseHls();
     });
