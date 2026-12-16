@@ -47,6 +47,61 @@ function render(file, query) {
         'parse_str($argv[1], $_GET); require $argv[2];', query, file], { cwd: root, encoding: 'utf8' });
 }
 
+// Exercise real browser CORS checks with synthetic NTV playlists and local media.
+async function checkNtvPlaylists(page, dir) {
+    const source = 'https://dogus.daioncdn.net/ntv/ntv.m3u8?app=ntv_web';
+    const player = base + 'm3u8?autoplay=0&streamUrl=' + encodeURIComponent(source);
+    const match = url => url.hostname === 'dogus.daioncdn.net' || url.hostname === 'media.invalid'
+        || (url.pathname === '/m3u8.php' && url.searchParams.has('ntv'));
+    let blocked;
+    let requests;
+    await page.route(match, route => {
+        const url = new URL(route.request().url());
+        const headers = { 'Access-Control-Allow-Origin': '*' };
+        if (url.hostname === 'media.invalid') {
+            requests.push('media');
+            return route.fulfill({ headers, contentType: 'video/mp2t',
+                body: fs.readFileSync(path.join(dir, path.basename(url.pathname))) });
+        }
+        const local = url.searchParams.has('ntv');
+        const level = local ? url.searchParams.get('ntv') : url.pathname.split('_')[1]?.split('.')[0] || 'master';
+        requests.push((local ? 'local:' : 'direct:') + level);
+        if (!local && level === blocked) headers['Access-Control-Allow-Origin'] = 'https://other.invalid';
+        if (!local && blocked === 'forbidden') return route.fulfill({ status: 403, headers });
+        const body = level === 'master' ? '#EXTM3U\n' + [144, 360].map(height =>
+            '#EXT-X-STREAM-INF:BANDWIDTH=' + (height * 1000) + ',RESOLUTION=' + (height === 144 ? '256x144' : '640x360') +
+            '\n' + (local ? 'm3u8.php?ntv=' + height + 'p' : 'ntv_' + height + 'p.m3u8') + '\n'
+        ).join('') : fs.readFileSync(path.join(dir, parseInt(level, 10) + '.m3u8'), 'utf8')
+            .replace(/^(\d+_\d+\.ts)/gm, 'https://media.invalid/$1');
+        return route.fulfill({ headers, contentType: 'application/vnd.apple.mpegurl', body });
+    });
+    for (blocked of ['none', 'master', '144p', 'forbidden']) {
+        requests = [];
+        await page.goto(player);
+        if (blocked === 'forbidden') {
+            await page.waitForSelector('#playback-error');
+            assert.deepEqual(requests, ['direct:master'], 'A readable HTTP rejection must not trigger the relay');
+            continue;
+        }
+        await page.waitForFunction(() => window.hls?.levels.length === 2);
+        assert.equal(requests.includes('media'), false, 'No video request before play');
+        await page.evaluate(() => {
+            window.updateQuality(144);
+            // Reloading the playlist can interrupt this initial play request.
+            video.play().catch(() => {});
+        });
+        await page.waitForFunction(() => !video.paused && video.videoHeight === 144 && video.currentTime > 0.1);
+        assert.equal(await page.evaluate(() => hls.manualLevel), 0);
+        await page.evaluate(() => window.updateQuality(360));
+        await page.waitForFunction(() => video.videoHeight === 360);
+        assert.equal(requests.filter(r => r === 'direct:master').length, 1);
+        assert.equal(requests.filter(r => r === 'local:master').length, blocked === 'none' ? 0 : 1);
+        assert.ok(requests.includes((blocked === 'none' ? 'direct:' : 'local:') + '360p'));
+        assert.ok(requests.includes('media'));
+    }
+    await page.unroute(match);
+}
+
 test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'multitv-hls-'));
     t.after(() => {
@@ -226,6 +281,7 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
         }), 'Controls fit a ' + width + 'px tile');
     }
 
+    await checkNtvPlaylists(page, dir);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(base + 'index?channelSize=16&lang=tr');
     const channels = await page.evaluate(() => window.channelList);
