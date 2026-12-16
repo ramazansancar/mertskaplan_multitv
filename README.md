@@ -30,7 +30,7 @@ Aramayı kategori filtresiyle birlikte kullanabilirsiniz. Hızlı listede yaptı
 
 Aynı düzeni yeniden açmak için bağlantıyı yer imlerine ekleyebilirsiniz. Özel yayın adresleri de bağlantıya girer. Gizli erişim bilgileri içeren bağlantıları paylaşmayın.
 
-Kaynaklar [kanal listelerinde](app/channels/) tanımlanır. [Siyasi partiler ve kuruluş tarihleri](docs/Partiler.MD) ayrı bir başvuru listesidir. Yayınların erişilebilirliği ve gömülü oynatma izinleri yayıncıya bağlıdır.
+Kaynaklar [kanal listelerinde](app/channels/) tanımlanır. [Partiler ekranı](http://localhost:8098/?type=partiler&channelSize=4) kanalları kuruluş tarihine göre sıralar. [Parti tablosunda](docs/Partiler.MD) her kanal için kullanılan YouTube sekmesine ulaşabilirsiniz. Yayınların erişilebilirliği ve gömülü oynatma izinleri yayıncıya bağlıdır.
 
 ## Docker ile çalıştırma
 
@@ -147,12 +147,14 @@ YouTube yayın bilgileri ve NTV oynatma listeleri için PHP cURL uzantısını e
 
 | Sorgu sonucu | Yeniden sorgulama süresi |
 | --- | --- |
-| Halk Televizyonu programı bulundu | 2 dakika |
-| Diğer YouTube kanallarında yayın bulundu | 1 saat |
+| Halk Televizyonu veya parti kanalının Yayınlar sekmesinde canlı yayın ya da kayıt bulundu | 2 dakika |
+| Parti kanalının Videolar sekmesinde video veya diğer YouTube kanallarında yayın bulundu | 1 saat |
 | Yayın bulunamadı | 60 saniye |
 | Kaynağa ulaşılamadı | 15 saniye |
 
 Dosya ve Redis modları aynı süreleri kullanır. Ana sayfa, oynatıcı ve kanal detayları aynı önbelleği kullanır. Önbellekte yalnızca yayın bilgileri tutulur. Ekranın uzağındaki oynatıcılar, kullanıcı o bölgeye yaklaştığında açılır. M3U8 alanı doğrudan HTTP veya HTTPS adreslerini ve eski Base64 bağlantılarını kabul eder.
+
+**Partiler** için [kanal tanımında](app/channels/partiler.php) varsayılan sekme `/streams` olur. Önce canlı yayın, yoksa son tamamlanan yayın seçilir. Güncel içeriğini video olarak paylaşan kanallarda `"tab" => "videos"` ile yalnızca `/videos` sorgulanır. Planlanan etkinlikler atlanır. [Yayın örneği](http://localhost:8098/get?username=TIPGenelMerkez) ve [video örneği](http://localhost:8098/get?username=milliyetcihareketpartisi) üzerinden JSON yanıtını inceleyebilirsiniz. `data.isLive` canlı yayın durumunu gösterir. Yüklenen videolarda ayrıca `data.isUpload` alanı `true` olur.
 
 **Halk TV** sürekli M3U8 yayınıdır. **Halk Televizyonu** için [YouTube yayın listesinde](https://www.youtube.com/@halktelevizyonucom/streams) devam eden programa öncelik verilir. Canlı yayın yoksa son tamamlanan program “Son yayın” etiketiyle açılır. Planlanmış yayınlar atlanır. Seçim sayfa açıldığında veya yenilendiğinde yapılır. İzlediğiniz kayıt kendiliğinden değişmez.
 
