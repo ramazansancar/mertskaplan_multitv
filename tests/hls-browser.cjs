@@ -320,8 +320,13 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
     assert.equal(await page.locator('#channel-picker').isVisible(), false);
     assert.equal(await grid.locator('.screen-target:visible').count(), 0);
     await page.locator('.msk-optionsButton').click();
-    const larger = await page.locator('.settings-choices a').filter({ hasText: /^9$/ }).getAttribute('href');
-    assert.equal(new URL(larger, base).searchParams.getAll('cn[]')[0], 'Ankara Büyükşehir Belediyesi');
+    const pendingUrl = page.url();
+    await page.locator('[data-type="partiler"]').click();
+    await page.locator('[data-size="9"]').click();
+    await page.locator('[data-type="haber"]').click();
+    assert.equal(await page.locator('#sortable .channel-row').count(), 9);
+    assert.equal(page.url(), pendingUrl);
+    assert.equal(await page.locator('#sortable [name="cn[]"]').first().inputValue(), 'Ankara Büyükşehir Belediyesi');
 
     // A short custom list can fill unused slots up to its chosen screen count.
     await page.goto(base + 'index?channelSize=4&lang=tr&cn[]=Demo&cu[]=demo');
@@ -330,5 +335,96 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
     await entries.first().click();
     await grid.locator('.add-screen .screen-target').click();
     assert.deepEqual(await page.evaluate(() => Object.keys(window.channelList)), ['Demo', 'NTV']);
+    await page.locator('#picker-done').click();
+
+    // Settings are a draft. The main document and unchanged players survive a save.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(base + 'index?channel=4&lang=tr&autoplay=0');
+    const initial = page.url();
+    const ntv = await grid.locator('iframe[title="NTV"]').elementHandle();
+    const rows = page.locator('#sortable .channel-row');
+    const openSettings = async () => {
+        await page.locator('.msk-optionsButton').click();
+        await page.waitForSelector('#offcanvasRight.show:not(.showing)');
+    };
+    const saveSettings = async () => {
+        await page.locator('.save-settings').click();
+        await page.waitForSelector('#offcanvasRight', { state: 'hidden' });
+    };
+    const names = () => page.evaluate(() => Object.keys(window.channelList));
+    const original = await names();
+    await page.evaluate(() => { window.originalDocument = document; });
+    await openSettings();
+    await page.locator('[data-type="belediye"]').click();
+    await page.locator('[data-size="9"]').click();
+    assert.equal(await rows.count(), 9);
+    assert.equal(await rows.first().locator('input').first().inputValue(), 'Ankara Büyükşehir Belediyesi');
+    assert.equal(page.url(), initial);
+    assert.deepEqual(await names(), original);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#offcanvasRight', { state: 'hidden' });
+    await openSettings();
+    assert.equal(await rows.count(), 4);
+    await page.locator('[data-size="9"]').click();
+    await saveSettings();
+    assert.equal((await names()).length, 9);
+    assert.ok(await ntv.evaluate(frame => frame.isConnected));
+    const params = new URL(page.url()).searchParams;
+    assert.equal(params.get('channelSize'), '9');
+    assert.equal(params.get('lang'), 'tr');
+    assert.equal(params.get('autoplay'), '0');
+    assert.ok(!params.has('cn[]') && !params.has('layout') && !params.has('channel'));
+
+    await openSettings();
+    await page.locator('#add').click();
+    assert.equal(await rows.count(), 10);
+    await rows.last().locator('.remove-channel').click();
+    assert.equal(await rows.count(), 9);
+    await rows.nth(1).locator('.remove-channel').click();
+    await page.locator('#add').click();
+    await rows.last().locator('input').first().fill('Incomplete');
+    await page.locator('.save-settings').click();
+    await page.waitForSelector('#settings-error');
+    assert.equal((await names()).length, 9);
+    await rows.last().locator('input').first().fill('');
+    await page.locator('[data-size="4"]').click();
+    await saveSettings();
+    assert.deepEqual(await names(), ['NTV', 'TRT Haber', 'A Haber', 'TV 100']);
+    assert.equal(new URL(page.url()).searchParams.getAll('cn[]').length, 8);
+    assert.ok(await ntv.evaluate(frame => frame.isConnected));
+
+    // Drop onto another list row, then swap two active rows without restarting them.
+    await page.locator('#picker-toggle').click();
+    const active = page.locator('#picker-active .picker-entry');
+    const other = page.locator('#picker-others .picker-entry');
+    assert.equal(await active.count(), 4);
+    assert.equal(await other.filter({ hasText: /^NTV$/ }).count(), 0);
+    await other.filter({ hasText: /^Halk TV$/ }).dragTo(active.nth(1), { steps: 12 });
+    assert.equal(await target(1).textContent(), 'Halk TV');
+    await active.first().dragTo(active.nth(1), { steps: 12 });
+    assert.equal(await active.nth(1).textContent(), 'NTV2');
+    await active.nth(2).dragTo(other.filter({ hasText: /^Haber Global$/ }), { steps: 12 });
+    assert.equal(await target(2).textContent(), 'Haber Global');
+    assert.ok(await ntv.evaluate(frame => frame.isConnected));
+    await page.locator('#picker-done').click();
+    await openSettings();
+    await page.locator('[data-type="belediye"]').click();
+    await saveSettings();
+    assert.equal((await names())[0], 'Ankara Büyükşehir Belediyesi');
+    assert.ok(await page.evaluate(() => window.originalDocument === document));
+    assert.ok(!new URL(page.url()).searchParams.has('cn[]'));
+    const savedNames = await names();
+    // Network failure must leave the edited rows open for a retry.
+    await openSettings();
+    await page.locator('[data-type="haber"]').click();
+    await page.route('**/*layout=json*', route => route.abort(), { times: 1 });
+    await page.locator('.save-settings').click();
+    await page.waitForSelector('#settings-error');
+    assert.deepEqual(await names(), savedNames);
+    assert.equal(await page.locator('.save-settings').isEnabled(), true);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#offcanvasRight', { state: 'hidden' });
+    await page.reload();
+    assert.deepEqual(await names(), savedNames);
     assert.deepEqual(errors, []);
 });

@@ -271,7 +271,9 @@ check(strpos($page, 'class="channel-columns"') !== false && strpos($page, 'Ident
 check(preg_match('~id="channel-catalog">([^<]+)</script>~', $page, $matches), 'Channel catalog');
 $catalog = json_decode($matches[1], true);
 check(isset($catalog['haber']['NTV']['m3u8'], $catalog['haber']['Fatih Altaylı']['channelId'],
-    $catalog['belediye']['Ankara Büyükşehir Belediyesi'], $catalog['custom']['Hidden']), 'All sources available for selection');
+    $catalog['belediye']['Ankara Büyükşehir Belediyesi']), 'All preset sources available for selection');
+check(preg_match('~id="channel-data">([^<]+)</script>~', $page, $matches), 'Ordered channel data');
+check(json_decode($matches[1], true)[4]['name'] === 'Hidden', 'Off-screen custom sources available for selection');
 check(count($catalog['partiler']) > 0 && count($catalog['politikaci']) > 0, 'All categories');
 foreach ($catalog as $group) {
     foreach ($group as $channel) {
@@ -279,6 +281,18 @@ foreach ($catalog as $group) {
     }
 }
 check(strpos($page, 'jquery') === false, 'Lightweight settings');
+$layout = json_decode(renderPage('index', ['layout' => 'json', 'type' => 'partiler', 'channelSize' => '4']), true);
+check(count($layout['channels']) === 4 && !$layout['custom'] && $layout['type'] === 'partiler', 'Preset layout');
+check($layout['channels'][0]['name'] === array_key_first($catalog['partiler']), 'Preset order');
+$layout = json_decode(renderPage('index', [
+    'layout' => 'json', 'channel' => '1', 'autoplay' => 'off', 'cn' => ['22', '11'], 'cu' => ['@first', '@second'],
+]), true);
+check($layout['custom'] && $layout['limit'] === 1 && !$layout['autoplay'], 'Custom layout options');
+check(array_column($layout['channels'], 'name') === ['22', '11'], 'Custom order beyond visible limit');
+foreach ([['cn' => ['Demo'], 'su' => ['invalid']], ['cn' => ['A', 'A'], 'cu' => ['first', 'second']]] as $invalid) {
+    $reply = json_decode(renderPage('index', ['layout' => 'json'] + $invalid), true);
+    check(http_response_code() === 422 && isset($reply['error']), 'Reject incomplete or duplicate channels');
+}
 $manifest = json_decode(file_get_contents($root . '/manifest.webmanifest'), true);
 check(!empty($manifest['shortcuts']), 'PWA shortcuts');
 foreach ($manifest['shortcuts'] as $shortcut) {
