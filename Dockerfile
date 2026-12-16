@@ -1,6 +1,6 @@
 FROM alpine:3.25
 
-RUN apk add --no-cache lighttpd php84-cgi php84-curl php84-opcache \
+RUN apk add --no-cache lighttpd php84-cgi php84-curl php84-opcache php84-openssl php84-pecl-redis \
     && test -s /etc/ssl/certs/ca-certificates.crt \
     && mkdir -p /var/www/multitv/cache \
     && chown lighttpd:lighttpd /var/www/multitv/cache

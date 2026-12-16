@@ -3,6 +3,13 @@ services:
     image: ${MULTITV_IMAGE:-ghcr.io/ramazansancar/mertskaplan_multitv:latest}
     build: .
     restart: unless-stopped
+    environment:
+      MULTITV_REDIS_HOST: "${MULTITV_REDIS_HOST:-}"
+      MULTITV_REDIS_PORT: "${MULTITV_REDIS_PORT:-6379}"
+      MULTITV_REDIS_USERNAME: "${MULTITV_REDIS_USERNAME:-}"
+      MULTITV_REDIS_PASSWORD: "${MULTITV_REDIS_PASSWORD:-}"
+      MULTITV_REDIS_DB: "${MULTITV_REDIS_DB:-0}"
+      MULTITV_REDIS_PREFIX: "${MULTITV_REDIS_PREFIX:-multitv}"
     ports:
       - "${MULTITV_BIND:-127.0.0.1}:${MULTITV_PORT:-8098}:8080"
     volumes:

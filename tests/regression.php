@@ -20,6 +20,8 @@ function renderPage($page, $params) {
 
 $work = sys_get_temp_dir() . '/multitv-' . bin2hex(random_bytes(8));
 check(mkdir($work, 0700), 'Create test directory');
+// Never use a developer's Redis in the offline suite.
+putenv('MULTITV_REDIS_HOST=');
 $root = dirname(__DIR__);
 $folders = ['', '/app', '/app/channels', '/app/views', '/i18n'];
 register_shutdown_function(function () use ($work, $folders) {

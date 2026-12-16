@@ -36,6 +36,7 @@ jobs:
           php -n tests/regression.php
           node --check assets/js/multitv.js
           node --check assets/js/hls-player.js
+          node --check assets/js/hls-controls.js
 
       - name: Build and start the container
         run: |
@@ -53,6 +54,22 @@ jobs:
           grep -Fq 'id="quality"' <<< "$player"
           curl -fsS --compressed "$base/assets/js/hls-player.js" | cmp - assets/js/hls-player.js
           docker compose exec -T multitv test -w /var/www/multitv/cache
+
+      - name: Test the optional Redis cache without publishing a port
+        shell: bash
+        run: |
+          docker run -d --rm --name multitv-test-redis --network none redis:7-alpine \
+            redis-server --bind 127.0.0.1 --port 6380 --requirepass test-only
+          trap 'docker stop multitv-test-redis' EXIT
+          for i in {1..15}; do
+            docker exec -e REDISCLI_AUTH=test-only multitv-test-redis redis-cli -p 6380 ping | grep -q PONG && break
+            sleep 1
+          done
+          docker run --rm -i --network container:multitv-test-redis \
+            -e MULTITV_TEST_REDIS=1 -e MULTITV_REDIS_HOST=127.0.0.1 -e MULTITV_REDIS_PORT=6380 \
+            -e MULTITV_REDIS_USERNAME=default -e MULTITV_REDIS_PASSWORD=test-only \
+            -e MULTITV_REDIS_DB=3 -e MULTITV_REDIS_PREFIX=multitv-test \
+            "$MULTITV_IMAGE" php-cgi84 -q < tests/redis.php | grep -F 'OK: isolated Redis'
 
       - name: Show container logs on failure
         if: failure()

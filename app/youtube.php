@@ -8,6 +8,7 @@
 */
 
 require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/cache.php';
 
 const HALK_TELEVIZYONU_ID = 'UC5avms4sytWlJ5HEpMLNXWg';
 const HALK_TELEVIZYONU_HANDLE = 'halktelevizyonucom';
@@ -16,60 +17,6 @@ function usesProgramList($source) {
     return $source[0] === '@'
         ? strcasecmp($source[1], HALK_TELEVIZYONU_HANDLE) === 0
         : $source[1] === HALK_TELEVIZYONU_ID;
-}
-
-function videoCachePath($source) {
-    // Keep existing ID cache files. Handles have their own namespace.
-    $key = $source[0] === '@' ? '@' . $source[1] : $source[1];
-    if (usesProgramList($source)) {
-        // The old /live cache can contain a scheduled event instead of a program.
-        $key = 'streams:' . HALK_TELEVIZYONU_ID;
-    }
-    return dirname(__DIR__) . '/cache/' . md5(json_encode($key)) . '.json';
-}
-
-function readVideoCache($file) {
-    rewind($file);
-    $entry = json_decode(stream_get_contents($file), true);
-    if (!isset($entry['lastUpdate'], $entry['status'], $entry['message'], $entry['data'])
-        || !is_int($entry['lastUpdate']) || !is_array($entry['data'])
-        || !array_key_exists('videoId', $entry['data'])
-        || !array_key_exists('name', $entry['data'])
-        || (isset($entry['data']['name']) && !is_string($entry['data']['name']))) {
-        return null;
-    }
-    if ($entry['status'] === 'success') {
-        if (Security::videoId($entry['data']['videoId']) === null) {
-            return null;
-        }
-        $ttl = isset($entry['data']['isLive']) ? 120 : 3600;
-    } elseif ($entry['status'] === 'error') {
-        $ttl = $entry['message'] === 'videoId not found' ? 60 : 15;
-    } else {
-        return null;
-    }
-    $age = time() - $entry['lastUpdate'];
-    if ($age < 0 || $age >= $ttl) {
-        return null;
-    }
-    $entry['cache'] = true;
-    return $entry;
-}
-
-// Rendering the grid must never wait for a refresh or a network request.
-function cachedVideo($channel) {
-    $source = Security::videoSource($channel);
-    return $source[1] === '' ? null : cachedVideoAtPath(videoCachePath($source));
-}
-
-function cachedVideoAtPath($path) {
-    $file = @fopen($path, 'rb');
-    if (!$file) {
-        return null;
-    }
-    $entry = flock($file, LOCK_SH | LOCK_NB) ? readVideoCache($file) : null;
-    fclose($file);
-    return $entry;
 }
 
 function fetchYouTubePage($url) {
@@ -233,43 +180,10 @@ function withChannelNameFallback($result, $channelInfo) {
     return $result;
 }
 
-// Accept only the source pair returned by Security::videoSource().
-function lookupVideoSource($source, $clearCache = false, $fetch = 'fetchYouTubePage') {
-    if ($source[1] === '') {
-        return videoResult(false, 'channelId or username is not defined');
-    }
-    $path = videoCachePath($source);
-    if (!$clearCache && ($hit = cachedVideoAtPath($path))) {
-        return $hit;
-    }
-
-    if (!is_dir(dirname($path))) {
-        @mkdir(dirname($path), 0755, true);
-    }
-    $file = @fopen($path, 'c+b');
-    $locked = $file && flock($file, LOCK_EX);
-    // A concurrent request may already have refreshed this channel while we waited.
-    if ($locked && !$clearCache && ($hit = readVideoCache($file))) {
-        fclose($file);
-        return $hit;
-    }
-
+function fetchVideoResult($source, $fetch) {
     if (usesProgramList($source)) {
-        $result = programListResult($fetch('https://www.youtube.com/channel/' . HALK_TELEVIZYONU_ID . '/streams'));
-    } else {
-        $url = 'https://www.youtube.com/' . $source[0] . rawurlencode($source[1]) . '/live';
-        $result = videoResult($fetch($url));
+        return programListResult($fetch('https://www.youtube.com/channel/' . HALK_TELEVIZYONU_ID . '/streams'));
     }
-    if ($locked) {
-        $json = json_encode($result);
-        if ($json !== false && ftruncate($file, 0)) {
-            rewind($file);
-            fwrite($file, $json);
-            fflush($file);
-        }
-    }
-    if ($file) {
-        fclose($file);
-    }
-    return $result;
+    $url = 'https://www.youtube.com/' . $source[0] . rawurlencode($source[1]) . '/live';
+    return videoResult($fetch($url));
 }

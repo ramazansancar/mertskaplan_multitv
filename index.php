@@ -143,6 +143,7 @@
         <div class="<?=$rowClass?> msk-aspectRatio justify-content-center align-items-center m-0">
         <?php
         $settings = [];
+        $cachedChannels = cachedVideos($channels);
         foreach ($channels as $name => $channel):
             $defer = count($settings) >= 4;
             $settings[] = ['name' => (string) $name] + $channel;
@@ -152,7 +153,7 @@
                 $src = 'm3u8?' . http_build_query(['streamUrl' => $channel['m3u8'], 'lang' => $lang] + $options, '', '&');
             } else {
                 $source = Security::videoSource($channel);
-                $cached = $source[1] !== '' ? cachedVideoAtPath(videoCachePath($source)) : null;
+                $cached = isset($cachedChannels[$name]) ? $cachedChannels[$name] : null;
                 $src = $cached
                     ? youtubePlayerUrl($cached, $source, $autoplay, $mute)
                     : 'embed?' . http_build_query(array_filter($channel) + $options + ['lang' => $lang], '', '&');
