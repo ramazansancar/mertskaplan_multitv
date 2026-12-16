@@ -1,0 +1,176 @@
+// Optional offline integration test. See the prerequisites in README.md.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const base = 'http://127.0.0.1:54123/';
+const hlsFile = process.env.HLS_JS_PATH || require.resolve('hls.js');
+const master = [
+    '#EXTM3U',
+    '#EXT-X-VERSION:4',
+    '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="Turkish",LANGUAGE="tr",DEFAULT=YES,AUTOSELECT=YES,URI="audio.m3u8"',
+    '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="English",LANGUAGE="en",DEFAULT=NO,AUTOSELECT=YES,URI="en.m3u8"',
+    '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="Turkish",LANGUAGE="tr",DEFAULT=NO,AUTOSELECT=YES,URI="tr-subs.m3u8"',
+    '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="English",LANGUAGE="en",DEFAULT=NO,AUTOSELECT=YES,URI="en-subs.m3u8"',
+    '#EXT-X-STREAM-INF:BANDWIDTH=180000,RESOLUTION=256x144,CODECS="avc1.42c01e,mp4a.40.2",AUDIO="aud",SUBTITLES="subs"',
+    '144.m3u8',
+    '#EXT-X-STREAM-INF:BANDWIDTH=600000,RESOLUTION=640x360,CODECS="avc1.42c01e,mp4a.40.2",AUDIO="aud",SUBTITLES="subs"',
+    '360.m3u8',
+    '#EXT-X-STREAM-INF:BANDWIDTH=750000,RESOLUTION=640x360,CODECS="avc1.42c01e,mp4a.40.2",AUDIO="aud",SUBTITLES="subs"',
+    '360b.m3u8',
+    ''].join('\n');
+const mixed = [
+    '#EXTM3U',
+    '#EXT-X-STREAM-INF:BANDWIDTH=180000,RESOLUTION=256x144,CODECS="avc1.42c01e,mp4a.40.2"',
+    '144.m3u8',
+    '#EXT-X-STREAM-INF:BANDWIDTH=64000,CODECS="mp4a.40.2"',
+    'audio.m3u8',
+    ''].join('\n');
+
+function generateMedia(dir, name, size, bitrate) {
+    const input = size ? ['-f', 'lavfi', '-i', 'testsrc2=size=' + size + ':rate=12'] : [];
+    const output = size ? ['-c:v', 'libx264', '-preset', 'ultrafast', '-profile:v', 'baseline',
+        '-pix_fmt', 'yuv420p', '-b:v', bitrate, '-g', '24', '-sc_threshold', '0'] : [];
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-nostdin', ...input,
+        '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000', '-t', '24',
+        ...output, '-c:a', 'aac', '-b:a', '48k', '-f', 'hls', '-hls_time', '2',
+        '-hls_list_size', '0', '-hls_segment_filename', name + '_%02d.ts', name + '.m3u8'], { cwd: dir });
+}
+
+function render(file, query) {
+    return execFileSync(process.env.PHP_BINARY || 'php', ['-n', '-r',
+        'parse_str($argv[1], $_GET); require $argv[2];', query, file], { cwd: root, encoding: 'utf8' });
+}
+
+test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'multitv-hls-'));
+    t.after(() => {
+        for (const file of fs.readdirSync(dir)) {
+            if (/^(144|360|audio)(_\d+\.ts|\.m3u8)$/.test(file)) fs.unlinkSync(path.join(dir, file));
+        }
+        fs.rmdirSync(dir);
+    });
+    generateMedia(dir, '144', '256x144', '120k');
+    generateMedia(dir, '360', '640x360', '600k');
+    generateMedia(dir, 'audio');
+    const browser = await chromium.launch({ channel: 'chrome' });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 460, height: 260 }, serviceWorkers: 'block' });
+    page.setDefaultTimeout(10000);
+    const errors = [];
+    const segments = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/*', async route => {
+        const url = new URL(route.request().url());
+        const file = url.pathname.slice(1);
+        if (url.hostname === 'cdn.jsdelivr.net') {
+            return route.fulfill({ path: hlsFile, contentType: 'application/javascript' });
+        }
+        if (url.origin !== new URL(base).origin) return route.abort();
+        if (file === 'm3u8' || file === 'index') {
+            return route.fulfill({ contentType: 'text/html', body: render(file + '.php', url.search.slice(1)) });
+        }
+        if (file.startsWith('assets/')) return route.fulfill({ path: path.join(root, file) });
+        if (file === 'cue.vtt') {
+            return route.fulfill({ contentType: 'text/vtt', body: 'WEBVTT\n\n00:00:00.000 --> 00:00:23.000\nDemo subtitles\n\n' });
+        }
+        if (file.endsWith('.m3u8')) {
+            const playlists = {
+                'master.m3u8': master,
+                'mixed.m3u8': mixed,
+                'en.m3u8': fs.readFileSync(path.join(dir, 'audio.m3u8')),
+                '360b.m3u8': fs.readFileSync(path.join(dir, '360.m3u8'))
+            };
+            const body = file.endsWith('subs.m3u8')
+                ? '#EXTM3U\n#EXT-X-TARGETDURATION:24\n#EXTINF:24.0,\ncue.vtt\n#EXT-X-ENDLIST\n'
+                : playlists[file] || fs.readFileSync(path.join(dir, file));
+            return route.fulfill({ contentType: 'application/vnd.apple.mpegurl', body });
+        }
+        if (file.endsWith('.ts')) {
+            segments.push(file);
+            const body = fs.readFileSync(path.join(dir, file));
+            await new Promise(resolve => setTimeout(resolve, 80));
+            return route.fulfill({ body, contentType: 'video/mp2t' });
+        }
+        return route.fulfill({ status: 204 });
+    });
+
+    await page.goto(base + 'm3u8?autoplay=0&streamUrl=' + encodeURIComponent(base + 'master.m3u8'));
+    await page.waitForFunction(() => window.hls?.levels.length === 3);
+    assert.equal(segments.length, 0);
+    await page.locator('summary').click();
+    assert.equal(await page.locator('#quality option').count(), 5);
+    await page.selectOption('#quality', 'level:0');
+    await page.locator('summary').click();
+    await page.mouse.click(200, 110);
+    await page.waitForFunction(() => video.currentTime > 0.15 && video.videoHeight === 144);
+    assert.ok(!segments.some(name => name.startsWith('360_')));
+    await page.mouse.click(200, 110);
+    await page.waitForFunction(() => video.paused);
+    await page.mouse.click(200, 110);
+    await page.waitForFunction(() => !video.paused);
+    await page.locator('summary').click();
+    await page.selectOption('#audio-track', '1');
+    await page.waitForFunction(() => hls.audioTrack === 1);
+    await page.selectOption('#subtitle-track', 'sub:1');
+    await page.waitForFunction(() => hls.subtitleTrack === 1 && [...video.textTracks].some(t => t.cues?.length));
+    await page.selectOption('#subtitle-track', 'off');
+    await page.waitForFunction(() => hls.subtitleTrack === -1);
+    await page.selectOption('#quality', 'level:2');
+    await page.waitForFunction(() => hls.manualLevel === 2 && video.videoHeight === 360);
+    await page.evaluate(() => window.updateQuality(144));
+    await page.waitForFunction(() => hls.manualLevel === 0);
+    await page.evaluate(() => window.updateQuality(0));
+    await page.waitForFunction(() => hls.autoLevelEnabled);
+    await page.selectOption('#subtitle-track', 'sub:1');
+    await page.waitForFunction(() => hls.subtitleTrack === 1);
+    await page.selectOption('#quality', 'audio');
+    const start = segments.length;
+    await page.waitForFunction(() => hls.url.endsWith('en.m3u8') && video.currentTime > 0 && video.videoHeight === 0);
+    await page.locator('summary').click();
+    await page.locator('#unmute-audio').click();
+    assert.equal(await page.evaluate(() => video.muted), false);
+    await page.locator('summary').click();
+    await page.selectOption('#audio-track', '0');
+    await page.waitForFunction(() => hls.url.endsWith('audio.m3u8') && !video.paused && video.currentTime > 0);
+    assert.ok(segments.length > start && segments.slice(start).every(name => name.startsWith('audio_')));
+    await page.selectOption('#quality', 'level:0');
+    await page.waitForFunction(() => video.videoHeight === 144 && hls.manualLevel === 0
+        && hls.audioTrack === 0 && hls.subtitleTrack === 1 && !video.paused);
+
+    // Some streams provide an audio-only variant instead of an alternate audio group.
+    await page.goto(base + 'm3u8?autoplay=0&streamUrl=' + encodeURIComponent(base + 'mixed.m3u8'));
+    await page.waitForFunction(() => window.hls?.levels.length);
+    const beforePlay = segments.length;
+    await page.locator('summary').click();
+    await page.selectOption('#quality', 'audio');
+    await page.waitForFunction(() => hls.url.endsWith('audio.m3u8') && hls.levels.length);
+    assert.equal(segments.length, beforePlay);
+    await page.locator('summary').click();
+    await page.locator('#unmute-audio').click();
+    await page.waitForFunction(() => !video.paused && video.currentTime > 0.15 && video.videoHeight === 0);
+    assert.ok(segments.length > beforePlay && segments.slice(beforePlay).every(name => name.startsWith('audio_')));
+
+    await page.setViewportSize({ width: 235, height: 132 });
+    await page.goto(base + 'm3u8?autoplay=0&streamUrl=' + encodeURIComponent(base + '144.m3u8'));
+    await page.waitForFunction(() => window.hls?.levels.length);
+    assert.equal(await page.locator('#quality option[value="audio"]').count(), 0);
+    await page.mouse.click(117, 66);
+    await page.waitForFunction(() => video.currentTime > 0 && !video.paused);
+    await page.mouse.click(117, 66);
+    await page.waitForFunction(() => video.paused);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(base + 'index?channelSize=4&lang=tr');
+    assert.equal(await page.evaluate(() => window.channelList.NTV.username), 'NTV');
+    await page.locator('.msk-optionsButton').click();
+    await page.waitForSelector('#sortable .reorder');
+    assert.equal(await page.locator('.channel-columns span').count(), 5);
+    assert.equal(await page.evaluate(() => window.channelList.NTV.username), 'NTV');
+    assert.deepEqual(errors, []);
+});
