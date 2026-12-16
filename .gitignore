@@ -1,2 +1,7 @@
 *.txt
 /cache/*.json
+.env
+.env.*
+!.env.example
+/docker-compose.override.yaml
+/docker-compose.override.yml

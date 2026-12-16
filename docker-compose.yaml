@@ -1,0 +1,18 @@
+services:
+  multitv:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${MULTITV_BIND:-127.0.0.1}:${MULTITV_PORT:-8098}:8080"
+    volumes:
+      - cache:/var/www/multitv/cache
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  cache:
