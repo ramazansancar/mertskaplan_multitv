@@ -82,11 +82,26 @@
 
 ## Technologies / Teknolojiler
 
-- PHP 5.4 >= (Release: March 1, 2012)
-- HTML / CSS / JS
-- Bootstrap 5.2.2
-- jQuery 3.6.3
-- jQuery UI 1.13.2
+- PHP + cURL
+- HTML / CSS / JavaScript
+- Bootstrap 5.2.2 (CSS), 5.2.3 (JS)
+- HLS / hls.js
+
+## Önbellek ve oynatma
+
+YouTube yayın bilgilerini almak için PHP cURL uzantısını etkinleştirin. PHP kullanıcısının `cache/` dizinine yazabilmesi gerekir. Uygulama dizin yoksa oluşturmayı dener. Önbelleğe yazılamadığında yayın sorguları çalışmaya devam eder.
+
+| Sorgu sonucu | Yeniden sorgulama süresi |
+| --- | --- |
+| Yayın bulundu | 1 saat |
+| Yayın bulunamadı | 60 saniye |
+| Kaynağa ulaşılamadı | 15 saniye |
+
+Ana sayfa, oynatıcı ve kanal detayları aynı önbelleği kullanır. Önbellekte yalnızca yayın bilgileri tutulur. Ekranın uzağındaki oynatıcılar, kullanıcı o bölgeye yaklaştığında açılır. M3U8 alanı doğrudan HTTP veya HTTPS adreslerini ve eski Base64 bağlantılarını kabul eder.
+
+## Yerel test
+
+PHP 7.4 veya 8.2 ile proje dizininde `php -n tests/regression.php` komutunu çalıştırabilirsiniz. Test, geçici bir dizinde örnek yayın verileri kullanır. Mevcut önbelleği değiştirmez ve dış bağlantı gerektirmez.
 
 ## License / Lisans
 
