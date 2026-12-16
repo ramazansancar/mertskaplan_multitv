@@ -160,11 +160,14 @@ YouTube yayın bilgilerini almak için PHP cURL uzantısını etkinleştirin. PH
 
 | Sorgu sonucu | Yeniden sorgulama süresi |
 | --- | --- |
-| Yayın bulundu | 1 saat |
+| Halk Televizyonu programı bulundu | 2 dakika |
+| Diğer YouTube kanallarında yayın bulundu | 1 saat |
 | Yayın bulunamadı | 60 saniye |
 | Kaynağa ulaşılamadı | 15 saniye |
 
 Ana sayfa, oynatıcı ve kanal detayları aynı önbelleği kullanır. Önbellekte yalnızca yayın bilgileri tutulur. Ekranın uzağındaki oynatıcılar, kullanıcı o bölgeye yaklaştığında açılır. M3U8 alanı doğrudan HTTP veya HTTPS adreslerini ve eski Base64 bağlantılarını kabul eder.
+
+**Halk TV** sürekli M3U8 yayınıdır. **Halk Televizyonu** için [YouTube yayın listesinde](https://www.youtube.com/@halktelevizyonucom/streams) devam eden programa öncelik verilir. Canlı yayın yoksa son tamamlanan program “Son yayın” etiketiyle açılır. Planlanmış yayınlar atlanır. Seçim sayfa açıldığında veya yenilendiğinde yapılır. İzlediğiniz kayıt kendiliğinden değişmez.
 
 ### M3U8 yayın seçenekleri
 

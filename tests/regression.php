@@ -171,6 +171,42 @@ $embed = renderPage('embed', $id + ['channelName' => 'A & "B"', 'autoplay' => '0
 check(strpos($embed, 'mock0000001?autoplay=0&amp;mute=1') !== false, 'Shared embed lookup');
 check(strpos($embed, 'title="A &amp; &quot;B&quot;"') !== false, 'Channel name escaping');
 
+// A channel can schedule several programs before its latest recording.
+function programRow($videoId, $text, $live = false) {
+    $badge = ['text' => $text, 'badgeStyle' => $live ? 'THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE' : 'THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT'];
+    $overlay = ['thumbnailBottomOverlayViewModel' => ['badges' => [['thumbnailBadgeViewModel' => $badge]]]];
+    $video = ['contentId' => $videoId, 'contentImage' => ['thumbnailViewModel' => ['overlays' => [$overlay]]]];
+    return ['richItemRenderer' => ['content' => ['lockupViewModel' => $video]]];
+}
+function programPage($items) {
+    $tab = ['selected' => true, 'content' => ['richGridRenderer' => ['contents' => $items]]];
+    $data = ['contents' => ['twoColumnBrowseResultsRenderer' => ['tabs' => [['tabRenderer' => $tab]]]]];
+    return '<script>var ytInitialData = ' . json_encode($data) . ';</script>';
+}
+$programChannel = ['channelId' => 'UC5avms4sytWlJ5HEpMLNXWg'];
+$programUrls = [];
+$programFetch = function ($url) use (&$programUrls, &$programHtml) {
+    $programUrls[] = $url;
+    return $programHtml;
+};
+$upcoming = [programRow('planned0001', 'Yakında'), programRow('planned0002', 'Upcoming')];
+check(programListResult(programPage($upcoming))['data']['videoId'] === null, 'Skip scheduled events');
+check(programListResult('{"videoId":"unrelated01"}')['status'] === 'error', 'Ignore unrelated videos');
+$items = array_merge($upcoming, [programRow('bad-id', 'Live', true), programRow('program0001', '1:19:35'), programRow('program0002', '24:36')]);
+$programHtml = programPage($items);
+$recording = getVideoId($programChannel, false, $programFetch);
+check($recording['data']['videoId'] === 'program0001' && !$recording['data']['isLive'], 'Latest completed program');
+check(getVideoId(['username' => '@halktelevizyonucom'], false, $programFetch)['cache'], 'Same cache via handle');
+check($programUrls === ['https://www.youtube.com/channel/UC5avms4sytWlJ5HEpMLNXWg/streams'], 'Single program list request');
+check(strpos(renderPage('embed', $programChannel + ['lang' => 'tr']), 'Halk Televizyonu · Son yayın') !== false, 'Replay label');
+$items[] = programRow('program0003', 'CANLI', true);
+$programHtml = programPage($items);
+$recording['lastUpdate'] = time() - 120;
+file_put_contents(videoCachePath(Security::videoSource($programChannel)), json_encode($recording));
+$live = getVideoId($programChannel, false, $programFetch);
+check($live['data']['videoId'] === 'program0003' && $live['data']['isLive'], 'Live takes priority after refresh');
+check(strpos(renderPage('embed', $programChannel + ['lang' => 'en']), 'Halk Televizyonu · Live') !== false, 'Live label');
+
 check(renderPage('m3u8', ['streamUrl' => 'invalid']) === 'Invalid stream URL', 'Invalid HLS URL');
 $ntv = renderPage('m3u8', ['streamUrl' => NTV_PLAYLIST]);
 check(strpos($ntv, 'data-src="m3u8.php?ntv=master"') !== false, 'NTV loads local playlist');
