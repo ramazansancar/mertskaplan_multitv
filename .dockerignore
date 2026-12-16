@@ -1,0 +1,13 @@
+# Send only runtime files and server configuration to the builder.
+**
+!assets/
+!assets/**
+!i18n/
+!i18n/*.php
+!docker/
+!docker/lighttpd.conf
+!docker/php.ini
+!LICENSE
+!/*.php
+!/favicon.ico
+!/manifest.webmanifest
