@@ -99,6 +99,14 @@ YouTube yayın bilgilerini almak için PHP cURL uzantısını etkinleştirin. PH
 
 Ana sayfa, oynatıcı ve kanal detayları aynı önbelleği kullanır. Önbellekte yalnızca yayın bilgileri tutulur. Ekranın uzağındaki oynatıcılar, kullanıcı o bölgeye yaklaştığında açılır. M3U8 alanı doğrudan HTTP veya HTTPS adreslerini ve eski Base64 bağlantılarını kabul eder.
 
+## İstek doğrulama
+
+`security.php` içindeki `Security` sınıfı her sayfanın kullandığı alanları doğrular. Orijinal `$_GET` değerleri korunur. HTML ve sayfaya gömülen JSON için çıktı kodlaması ayrı yapılır.
+
+- Kanal kimliği için `UC` ile başlayan 24 karakterlik biçim kullanılır. Kullanıcı adının başındaki `@` isteğe bağlıdır. Geçerli kimlik önceliklidir. Kimlik geçersizse uygun bir kullanıcı adı kullanılabilir.
+- `detail.php` ve `embed.php` geçerli kimlik veya kullanıcı adı bulamazsa önbelleğe ya da YouTube'a başvurmadan HTTP 400 döndürür. Özel listelerde geçersiz kaynaklar atlanır.
+- Kanal adı en fazla 256 bayt, HTTP veya HTTPS yayın adresi Base64 çözümlemesinden sonra en fazla 8192 bayt olabilir. Kanal sayısı 1 ile 500 arasında olmalıdır. Geçersiz değerlerde 9 kanal seçilir.
+
 ## Yerel test
 
 PHP 7.4 veya 8.2 ile proje dizininde `php -n tests/regression.php` komutunu çalıştırabilirsiniz. Test, geçici bir dizinde örnek yayın verileri kullanır. Mevcut önbelleği değiştirmez ve dış bağlantı gerektirmez.

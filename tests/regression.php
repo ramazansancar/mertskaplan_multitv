@@ -48,6 +48,62 @@ $fetch = function ($url) use (&$calls, &$response) {
     return $response;
 };
 $id = ['channelId' => 'UC0000000000000000000001'];
+
+// Invalid input must stop before any cache or transport work.
+foreach ([
+    ['channelId' => 'short'],
+    ['channelId' => str_repeat('A', 24)],
+    ['channelId' => $id['channelId'] . '0'],
+    ['channelId' => [$id['channelId']]],
+    ['username' => ['demo']],
+    ['username' => 'two words'],
+    ['username' => '@@demo'],
+    ['username' => str_repeat('a', 31)],
+    ['username' => "bad\nname"],
+    ['username' => "\xFF"],
+] as $invalid) {
+    check(getVideoId($invalid, false, $fetch)['status'] === 'error', 'Reject invalid YouTube field');
+}
+check($calls === 0 && !is_dir($work . '/cache'), 'No lookup or cache on rejected request');
+$badDetail = json_decode(renderPage('detail', ['channelId' => 'short']), true);
+check(http_response_code() === 400 && $badDetail['data']['videoId'] === null, 'Invalid detail response');
+http_response_code(200);
+check(renderPage('embed', ['username' => []]) === 'channelId or username is not defined'
+    && http_response_code() === 400, 'Invalid embed response');
+http_response_code(200);
+
+check(Security::videoSource(['channelId' => ' ', 'username' => '@Kanal_Çığ']) === ['@', 'Kanal_Çığ'], 'Unicode handle fallback');
+check(Security::videoSource($id + ['username' => 'demo']) === ['channel/', $id['channelId']], 'ID precedence');
+check(Security::handle(str_repeat('ü', 30)) !== '', 'Handle limit counts Unicode characters');
+check(Security::channelName("TR\tTV") === '' && Security::channelName(str_repeat('x', 257)) === '', 'Name bounds');
+check(Security::videoId('short') === null, 'Malformed video ID');
+check(Security::streamUrl(['not a string']) === '', 'Reject array stream');
+check(Security::streamUrl(base64_encode('invalid')) === '', 'Check decoded stream');
+check(Security::streamUrl('ftp://example.org/file') === '', 'Reject non-HTTP stream');
+check(Security::streamUrl('https://example.org/' . str_repeat('a', 8192)) === '', 'Stream size limit');
+check(Security::playerOption(['mute' => ['on']], 'mute') === 0, 'Invalid player option');
+check(Security::channelType(['type' => 'politikacılar']) === 'politikaci', 'Preserve aliases');
+check(Security::channelType(['type' => []]) === 'haber', 'Invalid category fallback');
+foreach ([[], '0', '-1', '1.5', '501'] as $size) {
+    check(Security::channelSize(['channelSize' => $size]) === 9, 'Invalid grid size fallback');
+}
+check(Security::channelSize(['channel' => '4', 'channelSize' => '500']) === 500, 'Grid size precedence');
+$label = 'İzmir <TV> & "Müzik"';
+$signed = 'https://example.org/stream.m3u8?auth=a%2Bb+c%3D&time=11';
+$params = [
+    'cn' => [['invalid'], 'Excluded', $label, 'Live', 'Extra'],
+    'ci' => ['', 'bad', $id['channelId']],
+    'cu' => [2 => '@Örnek.TV', 4 => 'last'],
+    'su' => [3 => base64_encode($signed)],
+];
+$original = $params;
+$rows = Security::customChannels($params, 2);
+check(array_keys($rows) === [$label, 'Live'] && $rows[$label]['username'] === 'Örnek.TV', 'Keep row indices and stop at grid size');
+check(Security::streamUrl($rows['Live']['m3u8']) === $signed, 'Preserve signed stream parameters');
+check($original === $params, 'Validation leaves request values unchanged');
+$encoded = Security::jsonForHtml($rows);
+check(strpos($encoded, '<') === false && json_decode($encoded, true) === $rows, 'HTML-safe settings round trip');
+
 $result = getVideoId($id, false, $fetch);
 check(!$result['cache'] && $result['data']['username'] === 'demo', 'YouTube metadata');
 for ($i = 0; $i < 9; $i++) {
