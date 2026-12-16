@@ -1,7 +1,7 @@
 <?php
 /*
     Name: Multi TV
-    Version: 1.7
+    Version: 2.0
     Author: Mert S. Kaplan, mail@mertskaplan.com & Ramazan Sancar, me@ramazansancar.com.tr
     Licence: MIT Licence - https://github.com/ramazansancar/mertskaplan_multitv/blob/main/LICENSE
     Source: https://github.com/ramazansancar/mertskaplan_multitv
