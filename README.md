@@ -82,7 +82,7 @@
 
 ## Technologies / Teknolojiler
 
-- PHP + cURL
+- PHP >= 5.4 (1 Mart 2012) + cURL
 - HTML / CSS / JavaScript
 - Bootstrap 5.2.2 (CSS), 5.2.3 (JS)
 - HLS / hls.js
@@ -99,6 +99,12 @@ YouTube yayın bilgilerini almak için PHP cURL uzantısını etkinleştirin. PH
 
 Ana sayfa, oynatıcı ve kanal detayları aynı önbelleği kullanır. Önbellekte yalnızca yayın bilgileri tutulur. Ekranın uzağındaki oynatıcılar, kullanıcı o bölgeye yaklaştığında açılır. M3U8 alanı doğrudan HTTP veya HTTPS adreslerini ve eski Base64 bağlantılarını kabul eder.
 
+### M3U8 yayın seçenekleri
+
+Oynatıcının sol üstündeki menü, yayının sunduğu görüntü kalitelerini, ses kanallarını ve altyazıları listeler. Kaliteyi otomatik bırakabilir veya çözünürlük ve bit hızına göre sabitleyebilirsiniz. Ayrı bir ses akışı sunan yayınlarda **Sadece ses** seçeneği görüntü indirmeyi durdurur. Yalnızca tarayıcının kendi HLS oynatıcısının çalıştığı cihazlarda seçenekler tarayıcının sunduğu denetimlere bağlıdır.
+
+Videoya tıklayarak veya boşluk tuşuyla oynatmayı duraklatıp sürdürebilirsiniz. `M` sesi, `F` tam ekranı açıp kapatır. Yukarı ve aşağı oklar ses düzeyini değiştirir. Sağ ve sol oklar beş saniye ileri veya geri sarar.
+
 ## İstek doğrulama
 
 `security.php` içindeki `Security` sınıfı her sayfanın kullandığı alanları doğrular. Orijinal `$_GET` değerleri korunur. HTML ve sayfaya gömülen JSON için çıktı kodlaması ayrı yapılır.
@@ -109,7 +115,9 @@ Ana sayfa, oynatıcı ve kanal detayları aynı önbelleği kullanır. Önbellek
 
 ## Yerel test
 
-PHP 7.4 veya 8.2 ile proje dizininde `php -n tests/regression.php` komutunu çalıştırabilirsiniz. Test, geçici bir dizinde örnek yayın verileri kullanır. Mevcut önbelleği değiştirmez ve dış bağlantı gerektirmez.
+Uygulamanın belgelenen asgari sürümü PHP 5.4’tür. Test betiği `random_bytes()` kullandığından PHP 7.0 veya üzerini gerektirir. PHP 7.4 veya 8.2 ile proje dizininde `php -n tests/regression.php` komutunu çalıştırabilirsiniz. Test, geçici bir dizinde örnek yayın verileri kullanır. Mevcut önbelleği değiştirmez ve dış bağlantı gerektirmez.
+
+Oynatıcı için isteğe bağlı tarayıcı testini `node --test tests/hls-browser.cjs` ile çalıştırabilirsiniz. Node.js 18+, Playwright, hls.js, Chrome, FFmpeg ve PHP CLI gereklidir. Test geçici bir dizinde örnek yayınlar üretir ve harici yayınlara bağlanmaz. Gerekirse `PHP_BINARY` ile PHP çalıştırılabilir dosyasını, `HLS_JS_PATH` ile tarayıcıya uygun yerel hls.js dosyasını seçebilirsiniz.
 
 ## License / Lisans
 
