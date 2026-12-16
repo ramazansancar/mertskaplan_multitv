@@ -1,0 +1,74 @@
+body {
+  margin: 0px;
+  padding: 0px;
+  overflow: hidden;
+}
+#video {
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  position: absolute;
+  top: 0px;
+  right: 0px;
+  bottom: 0px;
+  left: 0px;
+  margin: auto;
+  max-height: 100%;
+  max-width: 100%;
+}
+.channel-name {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  background-color: rgba(6, 3, 3, 0.5);
+  color: white;
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 1000;
+}
+.channel-name p {
+  margin: 0;
+}
+@keyframes ping {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  75%, 100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+.cache-box {
+  position: relative;
+  display: flex;
+  align-items: center; /* Dikey hizalama */
+  justify-content: center;
+  height: 1rem;
+  width: 1rem;
+  z-index: 1000;
+}
+.cache-bullet {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: inherit;
+  opacity: 0.75;
+  animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.bullet {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+}
+.red {
+  background-color: #ef4444;
+}
+.green {
+  background-color: #22c55e;
+}

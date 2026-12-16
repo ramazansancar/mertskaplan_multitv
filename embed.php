@@ -34,9 +34,9 @@ if(!isset($channelId) && !empty($channelId) && !is_null($channelId) && !isset($u
   return;
 }
 include_once 'get.php';
-if(!empty($channelId)){
+if(!empty($channelId) && !is_null($channelId)) {
   //$url = 'https://www.youtube-nocookie.com/embed/live_stream?channel='.$channelId;
-  $details = getVideoId(["channelId" => $channelId]);
+  $details = getVideoId(["channelId" => $channelId, "channelName" => $channelName]);
   $videoId = $details['data']['videoId'];
   if($channelName == null){
     $channelName = $details['data']['name'];
@@ -44,10 +44,10 @@ if(!empty($channelId)){
   if($videoId == null){
     $url = 'https://www.youtube-nocookie.com/embed/live_stream?channel='.$channelId.'&autoplay='. $autoplay .'&mute='. $mute;
   } else {
-    $url = 'https://www.youtube-nocookie.com/embed/'.getVideoId(["channelId" => $channelId])['data']['videoId'].'?autoplay='. $autoplay .'&mute='. $mute;
+    $url = 'https://www.youtube-nocookie.com/embed/'.$videoId.'?autoplay='. $autoplay .'&mute='. $mute;
   }
-} elseif (!empty($username)) {
-  $details = getVideoId(["username" => $username]);
+} elseif (!empty($username) && !is_null($username)) {
+  $details = getVideoId(["username" => $username, "channelName" => $channelName]);
   $videoId = $details['data']['videoId'];
   if($channelName == null){
     $channelName = $details['data']['name'];
@@ -55,27 +55,23 @@ if(!empty($channelId)){
   if($videoId == null){
     $url = 'https://www.youtube-nocookie.com/@'.$username.'/live';
   } else {
-    $url = 'https://www.youtube-nocookie.com/embed/'.getVideoId(["username" => $username])['data']['videoId'].'?autoplay='. $autoplay .'&mute='. $mute;
+    $url = 'https://www.youtube-nocookie.com/embed/'.$videoId.'?autoplay='. $autoplay .'&mute='. $mute;
   }
 } else {
   echo 'channelId or username is not defined';
   return;
 }
 
-echo '<style>
-  body { margin: 0px; }
-  .channel-name {
-    position: absolute;
-    top: 5px;
-    right: 5px;
-    background-color: rgba(0, 0, 0, 0.5);
-    color: white;
-    padding: 5px 10px;
-    border-radius: 5px;
-    font-size: 12px;
-  }
-</style>
-<div class="channel-name">' . htmlspecialchars($channelName) . '</div>
+echo '<link rel="stylesheet" href="assets/css/embeds.css">
+<script>var detail = '.json_encode($details).';</script>
+<div class="channel-name">
+  ' . htmlspecialchars($channelName) . '
+  <div class="cache-box">
+    <span class="cache-bullet ' . ($details['cache'] ? 'green' : 'red') . '" title="'. ($details['cache'] ? 'Şu anda önbelleğe alınmış içerik gösteriliyor' : 'Şu anda canlı yayın yapılıyor') .'"></span>
+    <span class="bullet ' . ($details['cache'] ? 'green' : 'red') . '"></span>
+  </div>
+</div>
+
 <iframe class="" width="100%" height="100%" src="'. $url .'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
 
 ?>
