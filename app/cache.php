@@ -4,9 +4,10 @@ require_once __DIR__ . '/redis.php';
 function videoCacheId($source) {
     // Keep existing ID cache files. Handles have their own namespace.
     $key = $source[0] === '@' ? '@' . $source[1] : $source[1];
-    if (usesProgramList($source)) {
-        // The old /live cache can contain a scheduled event instead of a program.
-        $key = 'streams:' . HALK_TELEVIZYONU_ID;
+    $program = programChannel($source);
+    if ($program) {
+        // Separate tabs and channels from each other and from old /live results.
+        $key = $program['tab'] . ':' . $program['channelId'];
     }
     return md5(json_encode($key));
 }
@@ -26,7 +27,7 @@ function readVideoCache($file) {
 
 function videoCacheTtl($entry) {
     if ($entry['status'] === 'success') {
-        return isset($entry['data']['isLive']) ? 120 : 3600;
+        return isset($entry['data']['isLive']) && empty($entry['data']['isUpload']) ? 120 : 3600;
     }
     return $entry['message'] === 'videoId not found' ? 60 : 15;
 }

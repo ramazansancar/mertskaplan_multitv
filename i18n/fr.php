@@ -23,6 +23,7 @@ $i18n = array(
     'exit-fullscreen' => 'Quitter le plein écran',
     'retry' => 'Réessayer',
     'program-live' => 'En direct',
+    'program-video' => 'Dernière vidéo',
     'program-replay' => 'Dernière rediffusion',
     'quality' => 'Qualité vidéo',
     'automatic' => 'Auto',

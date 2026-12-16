@@ -22,7 +22,8 @@ function channelBadge($name, $cached, $video = [], $i18n = null) {
         if ($i18n === null) {
             require __DIR__ . '/i18n.php';
         }
-        $label = $i18n[$video['isLive'] ? 'program-live' : 'program-replay'];
+        $recording = !empty($video['isUpload']) ? 'program-video' : 'program-replay';
+        $label = $i18n[$video['isLive'] ? 'program-live' : $recording];
         $name .= ' · ' . $label;
         if (!$cached) {
             $title = $label;

@@ -13,10 +13,29 @@ require_once __DIR__ . '/cache.php';
 const HALK_TELEVIZYONU_ID = 'UC5avms4sytWlJ5HEpMLNXWg';
 const HALK_TELEVIZYONU_HANDLE = 'halktelevizyonucom';
 
-function usesProgramList($source) {
-    return $source[0] === '@'
-        ? strcasecmp($source[1], HALK_TELEVIZYONU_HANDLE) === 0
-        : $source[1] === HALK_TELEVIZYONU_ID;
+// A party's /live page can point at an abandoned scheduled event. Resolve
+// its channel ID and handle to the same curated tab, even for saved layouts.
+function programChannel($source) {
+    static $bySource = null;
+    if ($bySource === null) {
+        $bySource = [];
+        require __DIR__ . '/channels/partiler.php';
+        $channels['Halk Televizyonu'] = [
+            'channelId' => HALK_TELEVIZYONU_ID, 'username' => HALK_TELEVIZYONU_HANDLE,
+        ];
+        foreach ($channels as $name => $channel) {
+            if (empty($channel['channelId'])) {
+                continue;
+            }
+            $program = $channel + ['name' => $name, 'tab' => 'streams'];
+            $bySource[$program['channelId']] = $program;
+            if (!empty($program['username'])) {
+                $bySource['@' . strtolower($program['username'])] = $program;
+            }
+        }
+    }
+    $key = $source[0] === '@' ? '@' . strtolower($source[1]) : $source[1];
+    return isset($bySource[$key]) ? $bySource[$key] : null;
 }
 
 function fetchYouTubePage($url) {
@@ -70,9 +89,9 @@ function videoResponse($data, $error = 'videoId not found') {
     ];
 }
 
-// Only inspect the selected Streams tab. Other parts of the page can contain
+// Only inspect the selected channel tab. Other parts of the page can contain
 // recommendations, navigation targets and scheduled events.
-function programListItems($html) {
+function programListItems($html, $channel) {
     $marker = 'var ytInitialData = ';
     $start = strpos($html, $marker);
     $end = $start === false ? false : strpos($html, ';</script>', $start);
@@ -84,10 +103,23 @@ function programListItems($html) {
     if (!isset($page['contents']['twoColumnBrowseResultsRenderer']['tabs'])) {
         return [];
     }
+    if (isset($page['metadata']['channelMetadataRenderer']['externalId'])
+        && $page['metadata']['channelMetadataRenderer']['externalId'] !== $channel['channelId']) {
+        return [];
+    }
     foreach ($page['contents']['twoColumnBrowseResultsRenderer']['tabs'] as $tab) {
-        if (!empty($tab['tabRenderer']['selected']) && isset($tab['tabRenderer']['content']['richGridRenderer']['contents'])) {
-            return $tab['tabRenderer']['content']['richGridRenderer']['contents'];
+        if (empty($tab['tabRenderer']['selected']) || !isset($tab['tabRenderer']['content']['richGridRenderer']['contents'])) {
+            continue;
         }
+        $renderer = $tab['tabRenderer'];
+        // YouTube may redirect an empty tab to the channel home page.
+        if (isset($renderer['endpoint']['commandMetadata']['webCommandMetadata']['url'])) {
+            $path = parse_url($renderer['endpoint']['commandMetadata']['webCommandMetadata']['url'], PHP_URL_PATH);
+            if (!$path || basename($path) !== $channel['tab']) {
+                return [];
+            }
+        }
+        return $renderer['content']['richGridRenderer']['contents'];
     }
     return [];
 }
@@ -133,12 +165,12 @@ function programFromItem($item) {
     return null;
 }
 
-function programListResult($html) {
+function programListResult($html, $channel) {
     if (!is_string($html) || $html === '') {
         return videoResult(false);
     }
     $selected = null;
-    foreach (programListItems($html) as $row) {
+    foreach (programListItems($html, $channel) as $row) {
         if (!isset($row['richItemRenderer']['content'])) {
             continue;
         }
@@ -157,10 +189,13 @@ function programListResult($html) {
     if (!$selected) {
         return videoResult(false, 'videoId not found');
     }
+    if ($channel['tab'] === 'videos' && !$selected['isLive']) {
+        $selected['isUpload'] = true;
+    }
     return videoResponse($selected + [
-        'name' => 'Halk Televizyonu',
-        'channelId' => HALK_TELEVIZYONU_ID,
-        'username' => HALK_TELEVIZYONU_HANDLE,
+        'name' => $channel['name'],
+        'channelId' => $channel['channelId'],
+        'username' => $channel['username'],
     ]);
 }
 
@@ -196,8 +231,10 @@ function withChannelNameFallback($result, $channelInfo) {
 }
 
 function fetchVideoResult($source, $fetch) {
-    if (usesProgramList($source)) {
-        return programListResult($fetch('https://www.youtube.com/channel/' . HALK_TELEVIZYONU_ID . '/streams'));
+    $program = programChannel($source);
+    if ($program) {
+        $url = 'https://www.youtube.com/channel/' . $program['channelId'] . '/' . $program['tab'];
+        return programListResult($fetch($url), $program);
     }
     $url = 'https://www.youtube.com/' . $source[0] . rawurlencode($source[1]) . '/live';
     return videoResult($fetch($url));

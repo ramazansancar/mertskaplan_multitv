@@ -204,20 +204,27 @@ function programRow($videoId, $text, $live = false) {
     $video = ['contentId' => $videoId, 'contentImage' => ['thumbnailViewModel' => ['overlays' => [$overlay]]]];
     return ['richItemRenderer' => ['content' => ['lockupViewModel' => $video]]];
 }
-function programPage($items) {
+function programPage($items, $channelId = null, $path = null) {
     $tab = ['selected' => true, 'content' => ['richGridRenderer' => ['contents' => $items]]];
+    if ($path !== null) {
+        $tab['endpoint']['commandMetadata']['webCommandMetadata']['url'] = $path;
+    }
     $data = ['contents' => ['twoColumnBrowseResultsRenderer' => ['tabs' => [['tabRenderer' => $tab]]]]];
+    if ($channelId !== null) {
+        $data['metadata']['channelMetadataRenderer']['externalId'] = $channelId;
+    }
     return '<script>var ytInitialData = ' . json_encode($data) . ';</script>';
 }
 $programChannel = ['channelId' => 'UC5avms4sytWlJ5HEpMLNXWg'];
+$programInfo = programChannel(Security::videoSource($programChannel));
 $programUrls = [];
 $programFetch = function ($url) use (&$programUrls, &$programHtml) {
     $programUrls[] = $url;
     return $programHtml;
 };
 $upcoming = [programRow('planned0001', 'Yakında'), programRow('planned0002', 'Upcoming')];
-check(programListResult(programPage($upcoming))['data']['videoId'] === null, 'Skip scheduled events');
-check(programListResult('{"videoId":"unrelated01"}')['status'] === 'error', 'Ignore unrelated videos');
+check(programListResult(programPage($upcoming), $programInfo)['data']['videoId'] === null, 'Skip scheduled events');
+check(programListResult('{"videoId":"unrelated01"}', $programInfo)['status'] === 'error', 'Ignore unrelated videos');
 $items = array_merge($upcoming, [programRow('bad-id', 'Live', true), programRow('program0001', '1:19:35'), programRow('program0002', '24:36')]);
 $programHtml = programPage($items);
 $recording = getVideoId($programChannel, false, $programFetch);
@@ -232,6 +239,29 @@ file_put_contents(videoCachePath(Security::videoSource($programChannel)), json_e
 $live = getVideoId($programChannel, false, $programFetch);
 check($live['data']['videoId'] === 'program0003' && $live['data']['isLive'], 'Live takes priority after refresh');
 check(strpos(renderPage('embed', $programChannel + ['lang' => 'en']), 'Halk Televizyonu · Live') !== false, 'Live label');
+
+// Party channels share the program selector but never another channel's cache.
+$tip = ['channelId' => 'UCdz16x_67E4vTvYcbl0qgww'];
+$tipInfo = programChannel(Security::videoSource($tip));
+$programUrls = [];
+$programHtml = programPage($items, $tip['channelId'], '/@TIPGenelMerkez/streams');
+$partyLive = getVideoId(['username' => '@tipgenelmerkez'], false, $programFetch);
+check($partyLive['data']['isLive'] && $partyLive['data']['channelId'] === $tip['channelId']
+    && $partyLive['data']['videoId'] === 'program0003' && videoCacheTtl($partyLive) === 120, 'Party live priority');
+check(getVideoId($tip, false, $programFetch)['cache'], 'Party ID shares its handle cache');
+check(programListResult(programPage($items, $programChannel['channelId']), $tipInfo)['status'] === 'error', 'Reject other channel');
+check(programListResult(programPage($items, $tip['channelId'], '/@TIPGenelMerkez/featured'), $tipInfo)['status'] === 'error', 'Reject redirected tab');
+
+$dp = ['channelId' => 'UCu-bqQCx6GJry6glbuanLIA'];
+$programHtml = programPage(array_merge($upcoming, [programRow('upload00001', '9:05')]), $dp['channelId'], '/@demokratparti7396/videos');
+$upload = getVideoId($dp, false, $programFetch);
+check($upload['data']['videoId'] === 'upload00001' && $upload['data']['isUpload'] && !$upload['data']['isLive']
+    && videoCacheTtl($upload) === 3600, 'Latest upload after scheduled premieres');
+check(strpos(renderPage('embed', $dp + ['lang' => 'tr']), 'Demokrat Parti (DP) · Son video') !== false, 'Party upload label');
+check($programUrls === ['https://www.youtube.com/channel/' . $tip['channelId'] . '/streams',
+    'https://www.youtube.com/channel/' . $dp['channelId'] . '/videos'], 'One request per party channel');
+check(programChannel(['@', 'akparti'])['channelId'] === 'UCjoyxlyBIsI-99qbDGZs_0g'
+    && programChannel(['channel/', 'UCiHR69jCQX8uoH-B1tX6lzg']) === null, 'Keep party and personal channels separate');
 
 check(renderPage('m3u8', ['streamUrl' => 'invalid']) === 'Invalid stream URL', 'Invalid HLS URL');
 $ntv = renderPage('m3u8', ['streamUrl' => NTV_PLAYLIST]);
@@ -300,6 +330,17 @@ check(json_decode($matches[1], true)[4]['name'] === 'Hidden', 'Off-screen custom
 check($catalog['haber']['Medya Haber TV']['username'] === 'medyahaber7'
     && $catalog['haber']['Medya Haber TV']['channelId'] === 'UC9iNphB47yGrxMgFd2uVHXQ', 'Medya Haber TV source');
 check(count($catalog['partiler']) > 0 && count($catalog['politikaci']) > 0, 'All categories');
+$partyIds = [];
+foreach ($catalog['partiler'] as $name => $party) {
+    $partyId = Security::channelId($party['channelId']);
+    $handle = Security::handle($party['username']);
+    check($partyId !== '' && $handle !== '' && !isset($partyIds[$partyId]), 'Unique party channel for ' . $name);
+    check(!isset($party['tab']), 'Keep server tab out of the editor');
+    $partyIds[$partyId] = true;
+    $info = programChannel(['@', $handle]);
+    check($info && $info['channelId'] === $partyId && $info['name'] === $name
+        && in_array($info['tab'], ['streams', 'videos'], true), 'Party tab and handle for ' . $name);
+}
 foreach ($catalog as $group) {
     foreach ($group as $channel) {
         check(!empty($channel['m3u8']) || Security::videoSource($channel)[1] !== '', 'Usable catalog source');

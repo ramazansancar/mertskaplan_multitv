@@ -23,6 +23,7 @@ $i18n = array(
     'exit-fullscreen' => 'Tam ekrandan çık',
     'retry' => 'Tekrar dene',
     'program-live' => 'Canlı',
+    'program-video' => 'Son video',
     'program-replay' => 'Son yayın',
     'quality' => 'Görüntü kalitesi',
     'automatic' => 'Otomatik',
