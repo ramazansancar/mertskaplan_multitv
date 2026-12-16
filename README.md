@@ -1,27 +1,78 @@
 
 # Multi TV
 
-**EN |** It allows to watch many television news channels at the same time via YouTube.
+[![Container image](https://github.com/ramazansancar/mertskaplan_multitv/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/ramazansancar/mertskaplan_multitv/actions/workflows/container.yml)
 
-**TR |** Aynı anda birden fazla haber kanalını, televizyonu ya da YouTube kanalını izleyebileceğiniz bir çoklu ekran uygulaması.
+**EN |** Watch multiple live YouTube and HLS channels side by side. The [Docker image](https://github.com/ramazansancar/mertskaplan_multitv/pkgs/container/mertskaplan_multitv) supports Linux on AMD64 and ARM64.
+
+**TR |** Birden fazla YouTube ve M3U8 canlı yayınını aynı ekranda izleyebilirsiniz.
 
 ## Çevrim içi adres / Online address: [labs.ramazansancar.com.tr/multitv/](https://labs.ramazansancar.com.tr/multitv/ "https://labs.ramazansancar.com.tr/multitv/")
 
 ## Docker ile çalıştırma
 
-Docker Compose kuruluysa proje dizininde şu komutu çalıştırın.
+### Hazır imaj / Quick start
+
+GitHub Container Registry (GHCR) imajı `linux/amd64` ve `linux/arm64` mimarilerini destekler. İlk yayın herkese açıldıktan sonra bilgisayarda veya 64 bit Raspberry Pi'de kaynak kodunu indirmeden çalıştırabilirsiniz. Aşağıdaki iki yöntemden birini seçin.
+
+**Docker Compose** ile boş bir dizinde yalnızca [docker-compose.yaml](docker-compose.yaml) dosyasını indirin.
 
 ```sh
-docker compose up -d --build --wait
+curl -fsSLO https://raw.githubusercontent.com/ramazansancar/mertskaplan_multitv/main/docker-compose.yaml
+docker compose up -d --no-build --pull always --wait
 ```
 
-Uygulamayı [http://127.0.0.1:8098/](http://127.0.0.1:8098/) adresinde açın. Varsayılan ayarla yalnızca aynı bilgisayardan erişilebilir. Farklı bir port veya ağ arayüzü için `.env.example` dosyasını `.env` adıyla kopyalayın. `MULTITV_PORT` ile portu, `MULTITV_BIND` ile dinlenecek IP adresini belirleyin. Yerel ağdan erişim için sunucunun LAN IP adresini kullanabilirsiniz. Ayar veya kod değişikliklerinden sonra başlatma komutunu tekrarlayın.
+Güncellemek için aynı dizinde ikinci komutu tekrar çalıştırın. Belirli bir sürümde kalmak için `docker-compose.yaml` ile aynı dizindeki `.env` dosyasında `MULTITV_IMAGE` değerini [yayımlanan etiketlerden](https://github.com/ramazansancar/mertskaplan_multitv/pkgs/container/mertskaplan_multitv/versions) biriyle ayarlayın.
+
+**Docker CLI** ile tek komutta başlatabilirsiniz.
+
+```sh
+docker run -d --name multitv --restart unless-stopped \
+  -p 127.0.0.1:8098:8080 -v multitv_cache:/var/www/multitv/cache \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777 \
+  --cap-drop ALL --security-opt no-new-privileges:true \
+  ghcr.io/ramazansancar/mertskaplan_multitv:latest
+```
+
+Her iki yöntemde de [http://127.0.0.1:8098/](http://127.0.0.1:8098/) adresini açın.
+
+### Kaynak kodundan derleme
+
+Depoyu klonladıktan sonra proje dizininde çalıştırın. Yerel imaja ayrı bir ad verebilirsiniz.
+
+```sh
+MULTITV_IMAGE=multitv:local docker compose up -d --build --wait
+```
+
+### Compose ayarları
+
+Varsayılan ayarla yalnızca aynı bilgisayardan erişilebilir. Değerleri değiştirmek için `.env` dosyası oluşturun veya [örnek dosyayı](.env.example) kopyalayın. Ardından seçtiğiniz başlatma komutunu tekrar çalıştırın.
+
+| Değişken | Varsayılan | Kullanım |
+| --- | --- | --- |
+| `MULTITV_IMAGE` | `ghcr.io/ramazansancar/mertskaplan_multitv:latest` | İmaj adresi ve etiketi |
+| `MULTITV_BIND` | `127.0.0.1` | Yerel ağdan erişim için sunucunun LAN IP adresini yazın. |
+| `MULTITV_PORT` | `8098` | Tarayıcıdan bağlanacağınız port |
 
 Alpine 3.25 tabanlı imaj Lighttpd, PHP 8.4 FastCGI, cURL ve OPcache içerir. HTTP servisi konteyner içinde 8080 portunda çalışır. Compose uygulama dosyalarını salt okunur tutar. Yayın önbelleği `cache` adlı Docker volume’unda, geçici dosyalar bellekte saklanır. Proje dizinindeki `cache/` imaja kopyalanmaz.
 
 - `docker compose ps` ile sağlık durumunu kontrol edin.
 - `docker compose logs -f multitv` ile servis günlüklerini izleyin.
 - `docker compose down` ile önbelleği koruyarak servisi durdurun ve konteyneri kaldırın.
+
+## GitHub Actions ile imaj yayımlama
+
+[Container image iş akışı](.github/workflows/container.yml) PHP regresyon testlerini ve JavaScript sözdizimi kontrollerini çalıştırır. AMD64 ve ARM64 üzerinde imajı derleyip sağlık durumunu, HTTP yollarını, yerel oynatıcı dosyasını ve önbellek yazma iznini denetler. İki mimaride de kontroller geçince yayımlama adımı çalışır.
+
+| Olay | GHCR etiketleri |
+| --- | --- |
+| `main` dalına push veya bu dalda **Actions → Container image → Run workflow** | `latest` ve `sha-<tam commit kimliği>` |
+| `v` harfi ve rakamla başlayan bir Git etiketi gönderildiğinde | Git etiketinin aynısı ve `sha-<tam commit kimliği>`. `latest` korunur. |
+| `main` dalına pull request veya diğer dallarda elle çalıştırma | Yalnızca testler çalışır. |
+
+İmaj adresi `ghcr.io/<sahip>/<depo>` biçimindedir. Yayımlama adımı GitHub'ın sağladığı `GITHUB_TOKEN` ile çalışır. Fork kullanıyorsanız Compose ve Docker CLI komutlarında kendi imaj adresinizi seçin.
+
+**İlk yayında depo sahibinin yapacağı işlem** — GHCR yeni paketleri varsayılan olarak gizli oluşturur. Kullanıcıların oturum açmadan imajı çekebilmesi için GitHub'da **Packages → mertskaplan_multitv → Package settings → Change visibility** yolundan **Public** seçin. [GitHub'ın paket görünürlüğü belgesine](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility) göre bu seçim geri alınamaz.
 
 ## Açıklamalar (tr)
 
