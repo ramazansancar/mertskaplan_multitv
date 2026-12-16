@@ -7,7 +7,7 @@
 </button>
 <aside id="channel-picker" hidden aria-labelledby="picker-title"
        data-screen="<?=$i18n['screen']?>" data-target="<?=$i18n['picker-target']?>"
-       data-limit="<?=$channelSize?>" data-autoplay="<?=$autoplay?>" data-mute="<?=$mute?>">
+       data-mute="<?=$mute?>">
     <header>
         <h2 id="picker-title"><?=$i18n['channel-list']?> <span id="picker-count"></span></h2>
         <button type="button" id="picker-close" class="btn-close btn-close-white" aria-label="<?=$i18n['close']?>"></button>
@@ -19,13 +19,23 @@
             <?php foreach ($catalog as $category => $entries): ?>
                 <option value="<?=$category?>"><?=$i18n[$category]?></option>
             <?php endforeach; ?>
+            <option value="custom" hidden><?=$i18n['custom']?></option>
         </select>
     </div>
     <div class="picker-hint" role="status">
         <span id="picker-help"><?=$i18n['picker-help']?></span>
         <button type="button" id="picker-selection" hidden></button>
     </div>
-    <div id="picker-list"></div>
+    <div id="picker-list">
+        <section>
+            <h3><?=$i18n['on-screen']?> <span id="picker-active-count"></span></h3>
+            <div id="picker-active" class="picker-rows"></div>
+        </section>
+        <section>
+            <h3><?=$i18n['other-channels']?> <span id="picker-other-count"></span></h3>
+            <div id="picker-others" class="picker-rows"></div>
+        </section>
+    </div>
     <p id="picker-empty" hidden><?=$i18n['picker-empty']?></p>
     <footer>
         <span><?=$i18n['picker-saved']?></span>

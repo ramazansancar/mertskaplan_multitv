@@ -23,7 +23,7 @@
                 <h2><?=$i18n['channel-type']?></h2>
                 <div class="settings-choices">
                     <?php foreach (['haber', 'politikaci', 'partiler', 'belediye'] as $category): ?>
-                        <a href="?type=<?=$category?>"<?=$type === $category ? ' aria-current="true"' : ''?>><?=$i18n[$category]?></a>
+                        <button type="button" data-type="<?=$category?>" aria-pressed="<?=$type === $category ? 'true' : 'false'?>"><?=$i18n[$category]?></button>
                     <?php endforeach; ?>
                 </div>
             </section>
@@ -31,12 +31,12 @@
                 <h2><?=$i18n['number-of-channels']?></h2>
                 <div class="settings-choices">
                     <?php foreach ([4, 9, 16, 25, 30, 40, 500] as $count): ?>
-                        <a href="?channelSize=<?=$count?>"<?=$channelSize === $count ? ' aria-current="true"' : ''?>><?=$count === 500 ? $i18n['all-channels'] : $count?></a>
+                        <button type="button" data-size="<?=$count?>" aria-pressed="<?=$channelSize === $count ? 'true' : 'false'?>"><?=$count === 500 ? $i18n['all-channels'] : $count?></button>
                     <?php endforeach; ?>
                 </div>
             </section>
         </div>
-        <form method="get" action="" id="channel-editor" autocomplete="off">
+        <form method="get" action="" id="channel-editor" autocomplete="off" data-custom="<?=$custom !== null ? 1 : 0?>">
             <input type="hidden" name="type" value="<?=$type?>">
             <input type="hidden" name="channelSize" value="<?=$channelSize?>">
             <?php if (isset($_GET['lang'])): ?>
@@ -78,6 +78,11 @@
                         <span>YouTube · <?=$i18n['column-id']?></span>
                         <input placeholder="UC…" name="ci[]" class="form-control" spellcheck="false">
                     </label>
+                    <button type="button" class="remove-channel" aria-label="<?=$i18n['remove-channel']?>" title="<?=$i18n['remove-channel']?>">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>
+                        </svg>
+                    </button>
                 </div>
             </template>
             <div class="channel-columns" aria-hidden="true">
@@ -87,14 +92,16 @@
                 <span>YouTube · <?=$i18n['column-handle']?></span>
                 <span>YouTube · <?=$i18n['column-id']?></span>
             </div>
-            <div id="sortable"></div>
+            <div id="sortable" data-outside="<?=$i18n['outside-grid']?>"></div>
         </form>
         <footer class="settings-links">
             <a href="https://github.com/ramazansancar/mertskaplan_multitv/blob/main/LICENSE" rel="license external noopener" target="_blank">MIT</a>
             · <a href="https://github.com/ramazansancar/mertskaplan_multitv" rel="external noopener" target="_blank">GitHub</a>
         </footer>
     </div>
+    <div id="settings-error" role="alert" hidden data-invalid="<?=$i18n['invalid-channels']?>" data-failed="<?=$i18n['save-failed']?>"></div>
     <div class="editor-actions">
+        <span id="settings-pending" role="status" hidden><?=$i18n['settings-pending']?></span>
         <button type="button" id="add" class="btn btn-outline-light">+ <?=$i18n['add-new-channel']?></button>
         <button type="submit" form="channel-editor" class="btn save-settings"><?=$i18n['save-settings']?></button>
     </div>

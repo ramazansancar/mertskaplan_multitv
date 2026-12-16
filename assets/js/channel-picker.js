@@ -1,5 +1,9 @@
+function sameChannelSource(left, right) {
+    return ['channelId', 'username', 'm3u8'].every(key => (left[key] || '') === (right[key] || ''));
+}
+
 // Only the active layout owns players. Catalog rows are lightweight buttons.
-function setupChannelPicker(channels, onChange) {
+function setupChannelPicker(layout, catalog, observer, onChange) {
     const byId = id => document.getElementById(id);
     const picker = byId('channel-picker');
     const toggle = byId('picker-toggle');
@@ -8,11 +12,12 @@ function setupChannelPicker(channels, onChange) {
     const search = byId('picker-search');
     const category = byId('picker-category');
     const selection = byId('picker-selection');
-    const limit = Number(picker.dataset.limit);
-    const tiles = Array.from(grid.children);
+    const active = byId('picker-active');
+    const others = byId('picker-others');
+    let channels = layout.channels.slice(0, layout.limit);
+    let tiles = Array.from(grid.children);
     const viewport = grid.parentElement;
     const entries = new Map();
-    let extra = [];
     let selected = null;
     let drag = null;
     let highlighted = null;
@@ -23,12 +28,14 @@ function setupChannelPicker(channels, onChange) {
     }
 
     function buildList() {
-        const data = byId('channel-catalog');
-        const catalog = JSON.parse(data.textContent);
-        data.remove();
-        const buttons = document.createDocumentFragment();
-        // Preserve custom rows beyond the current screen count on the next resize.
-        extra = Object.entries(catalog.custom || {}).slice(limit).map(([name, source]) => ({ name, ...source }));
+        entries.clear();
+        category.querySelector('[value="custom"]').hidden = !layout.custom;
+        if (layout.custom) {
+            catalog.custom = Object.fromEntries(layout.channels.map(({ name, ...source }) => [name, source]));
+        } else {
+            delete catalog.custom;
+            if (category.value === 'custom') category.value = '';
+        }
         const names = new Map();
         for (const [group, rows] of Object.entries(catalog)) {
             for (const [name, source] of Object.entries(rows)) {
@@ -52,23 +59,27 @@ function setupChannelPicker(channels, onChange) {
                 const entry = { channel: { name, ...source }, groups: [group], position, text: normalized(name) };
                 entries.set(button, entry);
                 names.set(name, entry);
-                buttons.appendChild(button);
             }
         }
-        list.appendChild(buttons);
-        filter();
     }
 
-    function filter() {
+    function filter(event) {
         const query = normalized(search.value.trim());
         let count = 0;
+        let onScreen = 0;
         for (const [button, item] of entries) {
             button.hidden = !item.text.includes(query) || !!category.value && !item.groups.includes(category.value);
-            if (!button.hidden) count++;
+            if (button.hidden) continue;
+            count++;
+            if (button.parentElement === active) onScreen++;
         }
         byId('picker-count').textContent = count;
         byId('picker-empty').hidden = count !== 0;
-        list.scrollTop = 0;
+        byId('picker-active-count').textContent = onScreen;
+        byId('picker-other-count').textContent = count - onScreen;
+        active.parentElement.hidden = !onScreen;
+        others.parentElement.hidden = count === onScreen;
+        if (event) active.scrollTop = active.scrollLeft = others.scrollTop = 0;
     }
 
     function select(channel) {
@@ -101,14 +112,27 @@ function setupChannelPicker(channels, onChange) {
     }
 
     function refresh() {
-        const screens = Math.min(limit, tiles.length + 1);
+        const screens = Math.min(layout.limit, tiles.length + 1);
         grid.style.setProperty('--columns', Math.min(5, Math.ceil(Math.sqrt(screens))));
         const positions = new Map(channels.map((channel, i) => [channel.name, i + 1]));
-        for (const [, item] of entries) {
-            item.position.textContent = positions.get(item.channel.name) || '';
+        const ordered = [];
+        const available = [];
+        for (const [button, item] of entries) {
+            const number = positions.get(item.channel.name);
+            item.position.textContent = number || '';
+            if (number) {
+                button.dataset.index = number - 1;
+                ordered[number - 1] = button;
+            } else {
+                delete button.dataset.index;
+                available.push(button);
+            }
         }
+        active.replaceChildren(...ordered);
+        others.replaceChildren(...available);
+        filter();
         tiles.forEach(slot);
-        if (tiles.length < limit && !addTile) {
+        if (tiles.length < layout.limit && !addTile) {
             addTile = document.createElement('div');
             addTile.className = 'col msk-aspectRatio position-relative p-0 add-screen';
             grid.appendChild(addTile);
@@ -117,25 +141,10 @@ function setupChannelPicker(channels, onChange) {
         select(null);
     }
 
-    function saveLayout() {
-        const url = new URL(location.href);
-        for (const key of new Set(url.searchParams.keys())) {
-            if (/^(cn|su|cu|ci)(\[|$)/.test(key)) url.searchParams.delete(key);
-        }
-        const visible = new Set(channels.map(channel => channel.name));
-        for (const channel of channels.concat(extra.filter(item => !visible.has(item.name)))) {
-            url.searchParams.append('cn[]', channel.name);
-            url.searchParams.append('su[]', channel.m3u8 || '');
-            url.searchParams.append('cu[]', channel.username || '');
-            url.searchParams.append('ci[]', channel.channelId || '');
-        }
-        history.replaceState(history.state, '', url);
-    }
-
-    function loadPlayer(tile, channel) {
+    function loadPlayer(tile, channel, defer = false) {
         const params = new URLSearchParams({
             channelName: channel.name, lang: document.documentElement.lang,
-            autoplay: picker.dataset.autoplay, mute: picker.dataset.mute
+            autoplay: layout.autoplay, mute: picker.dataset.mute
         });
         if (channel.m3u8) params.set('streamUrl', channel.m3u8);
         if (channel.channelId) params.set('channelId', channel.channelId);
@@ -148,17 +157,48 @@ function setupChannelPicker(channels, onChange) {
         frame.allowFullscreen = true;
         frame.loading = 'lazy';
         frame.src = (channel.m3u8 ? 'm3u8?' : 'embed?') + params;
-        tile.replaceChildren(frame);
+        if (defer && observer) {
+            const template = document.createElement('template');
+            template.className = 'deferred-player';
+            template.content.appendChild(frame);
+            tile.replaceChildren(template);
+            observer.observe(tile);
+        } else {
+            if (observer) observer.unobserve(tile);
+            tile.replaceChildren(frame);
+        }
+    }
+
+    // Read positions in one pass. Translate only mounted screens that moved.
+    function transition() {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches || !grid.animate) return () => {};
+        const before = new Map(tiles.map(tile => [tile, tile.getBoundingClientRect()]));
+        return () => {
+            const positions = tiles.map(tile => tile.getBoundingClientRect());
+            tiles.forEach((tile, index) => {
+                const start = before.get(tile);
+                const end = positions[index];
+                if (!start || end.bottom < 0 || end.top > innerHeight) return;
+                const x = start.left - end.left;
+                const y = start.top - end.top;
+                if (x || y) tile.animate([
+                    { transform: 'translate(' + x + 'px,' + y + 'px)' },
+                    { transform: 'none' }
+                ], { duration: 200, easing: 'ease-out' });
+            });
+        };
     }
 
     function place(channel, target) {
         if (!channel || !target) return;
         const to = Number(target.dataset.index);
+        const displaced = channels[to];
         const from = channels.findIndex(item => item.name === channel.name);
         if (from === to || (from >= 0 && to === tiles.length)) {
             select(null);
             return;
         }
+        const animate = transition();
         if (from >= 0) {
             // CSS order keeps both live iframe documents and their audio state intact.
             [tiles[from], tiles[to]] = [tiles[to], tiles[from]];
@@ -172,13 +212,23 @@ function setupChannelPicker(channels, onChange) {
             channels[to] = channel;
             loadPlayer(tiles[to], channel);
         }
-        saveLayout();
+        // Swapping in a saved off-screen channel keeps the displaced row available.
+        const extra = layout.channels.slice(layout.limit);
+        const hidden = extra.findIndex(item => item.name === channel.name);
+        if (hidden >= 0) extra[hidden] = displaced;
+        else if (from < 0 && displaced && !Object.entries(catalog).some(([group, sources]) =>
+            group !== 'custom' && sources[displaced.name] && sameChannelSource(sources[displaced.name], displaced))) {
+            extra.push(displaced);
+        }
+        layout.channels = channels.concat(extra);
+        layout.custom = true;
         refresh();
+        animate();
         onChange(from >= 0 ? [from, to] : [to]);
     }
 
     function open() {
-        if (byId('channel-catalog')) buildList();
+        buildList();
         picker.hidden = false;
         document.body.classList.add('picker-open');
         toggle.setAttribute('aria-expanded', 'true');
@@ -190,6 +240,8 @@ function setupChannelPicker(channels, onChange) {
         finishDrag();
         select(null);
         for (const frame of grid.querySelectorAll('iframe')) frame.inert = false;
+        addTile?.remove();
+        addTile = null;
         picker.hidden = true;
         document.body.classList.remove('picker-open');
         toggle.setAttribute('aria-expanded', 'false');
@@ -212,8 +264,13 @@ function setupChannelPicker(channels, onChange) {
         else close();
     });
     list.addEventListener('click', event => {
-        const item = entries.get(event.target.closest('.picker-entry'));
+        const button = event.target.closest('.picker-entry');
+        const item = entries.get(button);
         if (!item) return;
+        if (selected && button.hasAttribute('data-index')) return place(selected, button);
+        if (selected && channels.some(channel => channel.name === selected.name)) {
+            return place(item.channel, active.querySelector('[aria-pressed="true"]'));
+        }
         select(selected === item.channel ? null : item.channel);
         if (selected && event.detail === 0) grid.querySelector('.screen-target').focus();
     });
@@ -255,20 +312,28 @@ function setupChannelPicker(channels, onChange) {
     // Scroll the screen area only while dragging at its edge. Re-check the
     // target under the pointer as rows move, even if the pointer stays still.
     function previewDrop(x, y) {
-        const target = document.elementFromPoint(x, y)?.closest('.screen-target');
+        const selector = drag.button.hasAttribute('data-index')
+            ? '.screen-target, .picker-entry'
+            : '.screen-target, .picker-entry[data-index]';
+        const target = document.elementFromPoint(x, y)?.closest(selector);
         if (target !== highlighted) {
             if (highlighted) highlighted.classList.remove('drop-here');
             highlighted = target;
             if (target) target.classList.add('drop-here');
         }
-        const rect = viewport.getBoundingClientRect();
+        const area = target?.closest('.picker-rows') || viewport;
+        const rect = area.getBoundingClientRect();
         if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
-        const step = y < rect.top + 32 ? -8 : y > rect.bottom - 32 ? 8 : 0;
+        const horizontal = area.scrollWidth > area.clientWidth && area === active;
+        const offset = horizontal ? x - rect.left : y - rect.top;
+        const length = horizontal ? rect.width : rect.height;
+        const step = offset < 24 ? -8 : offset > length - 24 ? 8 : 0;
         if (!step) return;
         drag.scrollFrame = requestAnimationFrame(() => {
-            const before = viewport.scrollTop;
-            viewport.scrollTop += step;
-            if (drag && viewport.scrollTop !== before) previewDrop(x, y);
+            const axis = horizontal ? 'scrollLeft' : 'scrollTop';
+            const before = area[axis];
+            area[axis] += step;
+            if (drag && area[axis] !== before) previewDrop(x, y);
         });
     }
 
@@ -300,8 +365,42 @@ function setupChannelPicker(channels, onChange) {
         const stop = e => e.stopImmediatePropagation();
         button.addEventListener('click', stop, { once: true });
         setTimeout(() => button.removeEventListener('click', stop), 0);
-        place(channel, target);
+        if (target && !target.hasAttribute('data-index')) place(entries.get(target).channel, button);
+        else place(channel, target);
     });
     document.addEventListener('pointercancel', finishDrag);
     window.addEventListener('blur', finishDrag);
+
+    // Reordering an iframe in the DOM reloads it. Retain matching tiles and
+    // change only their CSS order, even after an earlier drag in the picker.
+    return function applyLayout(next) {
+        const animate = transition();
+        const previous = new Map(channels.map((channel, index) => [channel.name, index]));
+        const restart = next.autoplay !== layout.autoplay;
+        const visible = next.channels.slice(0, next.limit);
+        Object.assign(layout, next);
+        grid.className = next.rowClass + ' msk-aspectRatio';
+        const updated = visible.map((channel, index) => {
+            const oldIndex = previous.get(channel.name);
+            const old = channels[oldIndex];
+            let tile = tiles[oldIndex];
+            if (!restart && old && sameChannelSource(old, channel)) {
+                previous.delete(channel.name);
+            } else {
+                tile = document.createElement('div');
+                tile.className = 'col msk-aspectRatio text-center p-0 position-relative new-screen';
+                loadPlayer(tile, channel, index >= 4);
+                grid.appendChild(tile);
+            }
+            tile.style.order = index;
+            return tile;
+        });
+        for (const index of previous.values()) {
+            if (observer) observer.unobserve(tiles[index]);
+            tiles[index].remove();
+        }
+        channels = visible;
+        tiles = updated;
+        animate();
+    };
 }

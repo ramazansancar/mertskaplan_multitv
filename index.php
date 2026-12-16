@@ -17,11 +17,7 @@
     $footers = [];
     $catalog = channelCatalog($footers);
     $custom = Security::customChannels($_GET, Security::MAX_CHANNELS);
-    $footer = $custom === null ? $footers[$type] : '';
     $channels = array_slice($custom === null ? $catalog[$type] : $custom, 0, $channelSize, true);
-    if ($custom !== null) {
-        $catalog['custom'] = $custom;
-    }
 
     if($channelSize <= 1) {
         $rowClass = 'w-100 h-100 justify-content-center align-items-center m-0';
@@ -37,6 +33,27 @@
 
     $autoplay = Security::playerOption($_GET, 'autoplay');
     $mute = 1;
+    // Keep the order of custom rows, including those beyond the visible grid.
+    $settings = [];
+    foreach ($custom ?? $channels as $name => $channel) {
+        $settings[] = ['name' => (string) $name] + $channel;
+    }
+
+    // Validate an edited layout without resolving or restarting any streams.
+    if (($_GET['layout'] ?? '') === 'json') {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        if (isset($_GET['cn']) && (!$custom || count($custom) !== count($_GET['cn']))) {
+            http_response_code(422);
+            echo json_encode(['error' => 'invalid-channels']);
+            return;
+        }
+        echo json_encode([
+            'type' => $type, 'limit' => $channelSize, 'rowClass' => $rowClass,
+            'autoplay' => $autoplay, 'custom' => $custom !== null, 'channels' => $settings,
+        ]);
+        return;
+    }
 ?>
 <!doctype html>
 <html lang="<?=$lang?>" prefix="og: https://ogp.me/ns#">
@@ -62,11 +79,11 @@
     <link rel="canonical" href="https://labs.ramazansancar.com.tr/multitv/">
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/embeds.css?v=2">
-    <link rel="stylesheet" href="assets/css/settings.css?v=1">
-    <link rel="stylesheet" href="assets/css/channel-picker.css?v=1">
+    <link rel="stylesheet" href="assets/css/settings.css?v=2">
+    <link rel="stylesheet" href="assets/css/channel-picker.css?v=2">
     <script defer src="assets/js/bootstrap.bundle-5.2.3.min.js"></script>
-    <script defer src="assets/js/channel-picker.js?v=1"></script>
-    <script defer src="assets/js/multitv.js?v=4"></script>
+    <script defer src="assets/js/channel-picker.js?v=2"></script>
+    <script defer src="assets/js/multitv.js?v=5"></script>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="assets/img/logo/multitv-192.png">
@@ -80,17 +97,13 @@
         .msk-aspectRatio {
             aspect-ratio: 16/9;
         }
-        @-webkit-keyframes blinker {
-            from {background-color: #f00;}
-            to {background-color: #212529;}
+        @keyframes settings-pulse {
+            from { background-color: #16504c; }
+            to { background-color: #212529; }
         }
         .msk-optionsButton {
-            text-decoration: blink;
-            -webkit-animation-name: blinker;
-            -webkit-animation-duration: 0.6s;
-            -webkit-animation-iteration-count: 10;
-            -webkit-animation-timing-function: ease-in-out;
-            -webkit-animation-direction: alternate;
+            z-index: 3;
+            animation: settings-pulse 1.2s ease-in-out 2 alternate;
         }
         .msk-optionsButton:hover span {
             display: inline !important;
@@ -125,13 +138,12 @@
 </head>
 <body class="text-bg-dark">
     <div class="msk-container msk-aspectRatio">
-        <div id="screen-grid" class="<?=$rowClass?> msk-aspectRatio justify-content-center align-items-center m-0">
+        <div id="screen-grid" class="<?=$rowClass?> msk-aspectRatio">
         <?php
-        $settings = [];
+        $index = 0;
         $cachedChannels = cachedVideos($channels);
         foreach ($channels as $name => $channel):
-            $defer = count($settings) >= 4;
-            $settings[] = ['name' => (string) $name] + $channel;
+            $defer = $index++ >= 4;
             $options = ['channelName' => $name, 'autoplay' => $autoplay, 'mute' => $mute];
             $cached = null;
             if (!empty($channel['m3u8'])) {
@@ -153,11 +165,11 @@
         <?php endforeach; ?>
         </div>
     </div>
-    <?php if($footer){ ?>
-        <div class="footer text-center position-fixed bottom-0 start-50 translate-middle-x">
-            <kbd class="text-center text-white font-weight-bold" style="font-size:10px;">*<?=($footer) ? $footer : "";?></kbd>
+    <?php foreach ($footers as $category => $footer): if (!$footer) continue; ?>
+        <div class="footer text-center position-fixed bottom-0 start-50 translate-middle-x" data-footer="<?=$category?>"<?=$type !== $category || $custom !== null ? ' hidden' : ''?>>
+            <kbd class="text-center text-white font-weight-bold" style="font-size:10px;">*<?=$footer?></kbd>
         </div>
-    <?php } ?>
+    <?php endforeach; ?>
     <?php require __DIR__ . '/app/views/channel-picker.php'; ?>
     <?php require __DIR__ . '/app/views/settings.php'; ?>
 </body>
