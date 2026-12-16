@@ -358,7 +358,7 @@
     });
     if (window.MediaSource || window.ManagedMediaSource) {
         const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/hls.js@latest';
+        script.src = 'assets/js/hls-1.7.5.min.js';
         script.onload = () => window.Hls && Hls.isSupported() ? openHls(url) : useNative();
         script.onerror = useNative;
         document.head.appendChild(script);

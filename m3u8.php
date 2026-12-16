@@ -44,6 +44,6 @@ $name = isset($_GET['channelName']) ? Security::channelName($_GET['channelName']
     </div>
 </details>
 <p id="playback-error" role="alert" hidden><?=$i18n['playback-error']?></p>
-<script src="assets/js/hls-player.js?v=2"></script>
+<script src="assets/js/hls-player.js?v=3"></script>
 </body>
 </html>
