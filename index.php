@@ -6,10 +6,11 @@
     Licence: MIT Licence - https://github.com/ramazansancar/mertskaplan_multitv/blob/main/LICENSE
     Source: https://github.com/ramazansancar/mertskaplan_multitv
 */
-    $type = isset($_GET['type']) ? $_GET['type'] : null;
+    $type = isset($_GET['type']) && is_string($_GET['type']) ? $_GET['type'] : null;
     $footer = "";
 
-    include_once 'i18n.php';
+    require_once __DIR__ . '/i18n.php';
+    require_once __DIR__ . '/player.php';
 
     function m3u8_cors($stream_url, $headers = array()) {
         /*
@@ -38,15 +39,28 @@
         return base64_encode($result);
     }
 
-    if (isset($_GET['cn']) && (isset($_GET['ci']) || isset($_GET['cu']))) {
-        $channels = array();
-        foreach ($_GET['cn'] as $key => $cn) {
-            if((!empty($_GET['ci'][$key]) || !empty($_GET['cu'][$key])) && !empty($cn)){
-                $channels[$cn] = ["channelId" => $_GET['ci'][$key], "username" => $_GET['cu'][$key]];
-            }else if(!empty($_GET['su'][$key]) && !empty($cn)){
-                $channels[$cn] = ["m3u8" => $_GET['su'][$key]];
-            }else{
+    function channelField($field, $key) {
+        if (!isset($_GET[$field]) || !is_array($_GET[$field]) || !isset($_GET[$field][$key])) {
+            return '';
+        }
+        $value = $_GET[$field][$key];
+        return is_string($value) && preg_match('//u', $value) ? trim($value) : '';
+    }
+
+    if (isset($_GET['cn']) && is_array($_GET['cn']) && (isset($_GET['ci']) || isset($_GET['cu']) || isset($_GET['su']))) {
+        $channels = [];
+        foreach ($_GET['cn'] as $key => $unused) {
+            $name = channelField('cn', $key);
+            $id = channelField('ci', $key);
+            $username = channelField('cu', $key);
+            $stream = channelField('su', $key);
+            if ($name === '') {
                 continue;
+            }
+            if ($id !== '' || $username !== '') {
+                $channels[$name] = ['channelId' => $id, 'username' => $username];
+            } elseif ($stream !== '') {
+                $channels[$name] = ['m3u8' => $stream];
             }
         }
     } else {
@@ -320,10 +334,14 @@
                 break;
         }
         
-        $channels = array_filter($channels);
+        $channels = array_filter($channels, function ($channel) {
+            return !empty($channel['channelId']) || !empty($channel['username']) || !empty($channel['m3u8']);
+        });
     }
 
-    $channelSize = (isset($_GET['channelSize'])) ? (int)$_GET['channelSize'] : 9;
+    // Older installed shortcuts pass "channel" instead of "channelSize".
+    $size = isset($_GET['channelSize']) ? $_GET['channelSize'] : (isset($_GET['channel']) ? $_GET['channel'] : 9);
+    $channelSize = filter_var(is_scalar($size) ? $size : 9, FILTER_VALIDATE_INT, ['options' => ['default' => 9, 'min_range' => 1]]);
 
     if($channelSize <= 1) {
         $rowClass = 'w-100 h-100 justify-content-center align-items-center m-0';
@@ -337,38 +355,12 @@
         $rowClass = 'row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 row-cols-xxl-5 justify-content-center align-items-center m-0';
     }
 
-    $channels = array_slice($channels, 0, $channelSize);
-    $autoplay = (!isset($_GET['autoplay']) || $_GET['autoplay'] == 'on') ? 1 : 0;
+    $channels = array_slice($channels, 0, $channelSize, true);
+    $autoplay = playerOption('autoplay');
     $mute = 1;
-
-    function changeChannel($x) {
-        global $channelSize;
-        if (!empty($_SERVER["QUERY_STRING"])) {
-            if(strpos($_SERVER["QUERY_STRING"], "channelSize=$channelSize") !== false) {
-                return str_replace("channelSize=$channelSize", "channelSize=$x", $_SERVER["QUERY_STRING"]);
-            } else {
-                return "channelSize=$x&" . $_SERVER["QUERY_STRING"];
-            }
-        } else {
-            return "channelSize=$x";
-        }
-    }
-
-    function changeType($x) {
-        global $type;
-        if (!empty($_SERVER["QUERY_STRING"])) {
-            if(strpos($_SERVER["QUERY_STRING"], "type=$type") !== false) {
-                return str_replace("type=$type", "type=$x", $_SERVER["QUERY_STRING"]);
-            } else {
-                return "type=$x&" . $_SERVER["QUERY_STRING"];
-            }
-        } else {
-            return "type=$x";
-        }
-    }
 ?>
 <!doctype html>
-<html lang="tr" prefix="og: https://ogp.me/ns#">
+<html lang="<?=$lang?>" prefix="og: https://ogp.me/ns#">
 <head>
     <meta charset="utf-8">
     <meta name="description" content="Aynı anda birden fazla haber kanalını, televizyonu ya da YouTube kanalını izleyebileceğiniz bir çoklu ekran uygulaması.">
@@ -381,7 +373,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://labs.ramazansancar.com.tr/multitv/" />
     <meta property="og:image" content="assets/img/screenshots/screenshot-1280.jpg" />
-    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:locale" content="<?=html($i18n['locale'])?>" />
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:creator" content="">
     <meta name="twitter:title" content="Multi TV - Haber kanallarını aynı anda izle">
@@ -389,7 +381,10 @@
     <meta name="twitter:image" content="assets/img/screenshots/screenshot-1280.jpg">
     <title>Multi TV - Haber kanallarını aynı anda izle</title>
     <link rel="canonical" href="https://labs.ramazansancar.com.tr/multitv/">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-Zenh87qX5JnK2Jl0vWa8Ck2rdkQ2Bzep5IDxbcnCeuOxjzrPF/et3URy9Bv1WTRi" crossorigin="anonymous">
+    <link rel="stylesheet" href="assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="assets/css/embeds.css?v=2">
+    <script defer src="assets/js/bootstrap.bundle-5.2.3.min.js"></script>
+    <script defer src="assets/js/multitv.js"></script>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="assets/img/logo/multitv-192.png">
@@ -441,49 +436,39 @@
         iframe {
             background: transparent;
         }
-        .disabled {
-            pointer-events: none;
+        .reorder { cursor: grab; touch-action: none; }
+        .dragging { opacity: 0.65; }
+        @media (prefers-reduced-motion: reduce) {
+            .msk-optionsButton { animation: none; }
         }
     </style>
 </head>
 <body class="text-bg-dark">
     <div class="msk-container msk-aspectRatio">
         <div class="<?=$rowClass?> msk-aspectRatio justify-content-center align-items-center m-0">
-        <?php foreach ($channels as $chanel => $slug) {
-            $channelId = isset($slug['channelId']) ? $slug['channelId'] : null;
-            $username = isset($slug['username']) ? $slug['username'] : null;
-            $streamUrl = isset($slug['m3u8']) ? $slug['m3u8'] : null;
-            $channelName = isset($chanel) ? $chanel : null;
-
-            if(isset($streamUrl) && !empty($streamUrl) && !is_null($streamUrl)){
-                echo '
-                    <div class="col msk-aspectRatio text-center p-0">
-                        <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="m3u8?streamUrl='. $streamUrl .'&channelName='.$channelName.'&autoplay='. $autoplay .'&mute='.$mute.'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
-                    </div>
-                ';
-
-            }else if(isset($channelId) && !empty($channelId) && !is_null($channelId) && isset($username) && !empty($username) && !is_null($username)){
-                echo '
-                    <div class="col msk-aspectRatio text-center p-0">
-                        <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="embed?channelId='. $channelId .'&username='.$username.'&channelName='.$channelName.'&autoplay='. $autoplay .'&mute='.$mute.'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
-                    </div>
-                ';
-            }else if(isset($channelId) && !empty($channelId) && !is_null($channelId)){
-                echo '
-                    <div class="col msk-aspectRatio text-center p-0">
-                        <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="embed?channelId='. $channelId .'&channelName='.$channelName.'&autoplay='. $autoplay .'&mute='.$mute.'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
-                    </div>
-                ';
-            }else if(isset($username) && !empty($username) && !is_null($username)){
-                echo '
-                    <div class="col msk-aspectRatio text-center p-0">
-                        <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="embed?username='.$username.'&channelName='.$channelName.'&autoplay='. $autoplay .'&mute='.$mute.'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
-                    </div>
-                ';
-            }else{
-                continue;
+        <?php
+        $settings = [];
+        foreach ($channels as $name => $channel):
+            $defer = count($settings) >= 4;
+            $settings[] = ['name' => (string) $name] + $channel;
+            $options = ['channelName' => $name, 'autoplay' => $autoplay, 'mute' => $mute];
+            $cached = null;
+            if (!empty($channel['m3u8'])) {
+                $src = 'm3u8?' . http_build_query(['streamUrl' => $channel['m3u8']] + $options, '', '&');
+            } else {
+                $cached = cachedVideo($channel);
+                $src = $cached
+                    ? youtubePlayerUrl($cached, $channel, $autoplay, $mute)
+                    : 'embed?' . http_build_query(array_filter($channel) + $options, '', '&');
             }
-        } ?>
+        ?>
+            <div class="col msk-aspectRatio text-center p-0 position-relative">
+                <?php if ($cached) channelBadge($name, true); ?>
+                <?php if ($defer): ?><template class="deferred-player"><?php endif; ?>
+                <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="<?=html($src)?>" title="<?=html($name)?>" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
+                <?php if ($defer): ?></template><?php endif; ?>
+            </div>
+        <?php endforeach; ?>
         </div>
     </div>
     <?php if($footer){ ?>
@@ -506,89 +491,51 @@
                 </svg>
                 <span>Multi TV | <?php echo $i18n['settings']; ?></span></h4>
             <div>
-                <button type="button" class="btn-fullsc btn-close-white" data-bs-dismiss="offcanvas" onclick="toggle_fullscreen();" aria-label="Tam ekran"></button>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Kapat"></button>
+                <button type="button" class="btn-fullsc btn-close-white" data-bs-dismiss="offcanvas" id="fullscreen" aria-label="<?=html($i18n['fullscreen'])?>"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="<?=html($i18n['close'])?>"></button>
             </div>
         </div>
         <div class="offcanvas-body">
             <h5>Yayın Tipi</h5>
             <div class="btn-group w-100" role="group" aria-label="<?php echo $i18n['settings']; ?>">
-                <a type="button" class="btn btn-outline-info rounded-0<?=($type == 'haber' || $type == '' || $type == null)  ? ' active' : ''?>" href="?<?=changeType('haber')?>">Haber</a>
-                <a type="button" class="btn btn-outline-info rounded-0<?=($type == 'siyasi' || $type == 'siyasiler' || $type == 'siyaset' || $type == 'siyasal' || $type == 'politik' || $type == 'politikacı' || $type == 'politikaci' || $type == 'politikacilar' || $type == 'politikacılar')  ? ' active' : ''?>" href="?<?=changeType('politikaci')?>">Politikacı</a>
-                <a type="button" class="btn btn-outline-info rounded-0<?=($type == 'parti' || $type == 'partiler')  ? ' active' : ''; ?>" href="?<?=changeType('partiler')?>">Partiler</a>
-                <a type="button" class="btn btn-outline-info rounded-0<?=($type == 'belediye' || $type == 'belediyeler')  ? ' active' : ''; ?>" href="?<?=changeType('belediye')?>">Belediye</a>
+                <a type="button" class="btn btn-outline-info rounded-0<?=($type == 'haber' || $type == '' || $type == null)  ? ' active' : ''?>" href="?type=haber">Haber</a>
+                <a type="button" class="btn btn-outline-info rounded-0<?=($type == 'siyasi' || $type == 'siyasiler' || $type == 'siyaset' || $type == 'siyasal' || $type == 'politik' || $type == 'politikacı' || $type == 'politikaci' || $type == 'politikacilar' || $type == 'politikacılar')  ? ' active' : ''?>" href="?type=politikaci">Politikacı</a>
+                <a type="button" class="btn btn-outline-info rounded-0<?=($type == 'parti' || $type == 'partiler')  ? ' active' : ''; ?>" href="?type=partiler">Partiler</a>
+                <a type="button" class="btn btn-outline-info rounded-0<?=($type == 'belediye' || $type == 'belediyeler')  ? ' active' : ''; ?>" href="?type=belediye">Belediye</a>
             </div>
 
             <h2 class="h5"><?php echo $i18n['number-of-channels']; ?></h2>
             <div class="btn-group w-100" role="group" aria-label="<?php echo $i18n['settings']; ?>">
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 4)  ? ' active' : ''?>" href="?<?=changeChannel(4)?>" rel="alternate">4</a>
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 9)  ? ' active' : ''?>" href="?<?=changeChannel(9)?>" rel="alternate">9</a>
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 16) ? ' active' : ''?>" href="?<?=changeChannel(16)?>" rel="alternate">16</a>
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 25) ? ' active' : ''?>" href="?<?=changeChannel(25)?>" rel="alternate">25</a>
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 30) ? ' active' : ''?>" href="?<?=changeChannel(30)?>" rel="alternate">30</a>
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 40) ? ' active' : ''?>" href="?<?=changeChannel(40)?>" rel="alternate">40</a>
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 500) ? ' active' : ''?>" href="?<?=changeChannel(500)?>" rel="alternate">Tümü</a>
+                <?php foreach ([4, 9, 16, 25, 30, 40, 500] as $count): ?>
+                    <a class="btn btn-outline-light rounded-0<?=$channelSize === $count ? ' active' : ''?>" href="?channelSize=<?=$count?>" rel="alternate"><?=$count === 500 ? 'Tümü' : $count?></a>
+                <?php endforeach; ?>
             </div>
 
-            <form methot="get" action="">
-                <h2 class="mt-4 h5"><?php echo $i18n['change-channels']; ?></h2>
-                <div class="form-check form-switch">
-                <?=($autoplay == 1) ? '<input type="hidden" value="off" name="autoplay">' : ''; ?>
-                    <input class="form-check-input" type="checkbox" role="switch" id="autoplay" name="autoplay"<?=($autoplay == 1) ? ' checked="checked"' : ''?>>
-                    <label class="form-check-label" for="autoplay"><?php echo $i18n['auto-play']; ?></label>
+            <form method="get" action="">
+                <div class="form-check form-switch mt-4">
+                    <input type="hidden" value="off" name="autoplay">
+                    <input class="form-check-input" type="checkbox" role="switch" id="autoplay" name="autoplay"<?=$autoplay ? ' checked' : ''?>>
+                    <label class="form-check-label" for="autoplay"><?=$i18n['auto-play']?></label>
                 </div>
-                <input type="hidden" aria-label="Kanal" placeholder="Kanal" name="channelSize" value="<?=$channelSize?>" class="form-control rounded-0">
+                <input type="hidden" name="channelSize" value="<?=$channelSize?>">
+                <?php if (isset($_GET['lang'])): ?>
+                    <input type="hidden" name="lang" value="<?=$lang?>">
+                <?php endif; ?>
 
-                <h5 class="mt-4">Kanalları değiştir</h5>
-                <span class="form-text">Kanal adresi bölümüne YouTube Kanal IDsi veya kullanıcı adı girmelisiniz.</span>
-
-                <div id="sortable">
+                <h2 class="mt-4 h5"><?=$i18n['change-channels']?></h2>
+                <span class="form-text">YouTube kanal kimliği, kullanıcı adı veya M3U8 yayın adresi girin.</span>
+                <script type="application/json" id="channel-data"><?=json_encode($settings, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)?></script>
+                <template id="channel-row">
                     <div class="input-group mt-1">
-                        <input disabled type="text" aria-label="Kanal adı" placeholder="Kanal adı" value="Kanal İsmi" class="form-control rounded-0">
-                        <span class="input-group-text disabled">
-                            ||||
-                        </span>
-                        <input disabled type="text" aria-label="Yayın" placeholder="Yayın" value="Yayın" class="form-control rounded-0">
-                        <input disabled type="text" aria-label="Kanal Username" placeholder="Kanal Username" value="Kanal Kullanıcı adı" class="form-control rounded-0">
-                        <input disabled type="text" aria-label="Kanal ID" placeholder="Kanal ID" value="Kanal ID" class="form-control rounded-0">
+                        <input aria-label="<?=html($i18n['channel-name'])?>" placeholder="<?=html($i18n['channel-name'])?>" name="cn[]" class="form-control rounded-0">
+                        <button type="button" class="reorder btn btn-light rounded-0" aria-label="Sırala" title="Sürükleyin veya yukarı ve aşağı ok tuşlarını kullanın">↕</button>
+                        <input aria-label="M3U8" placeholder="M3U8" name="su[]" class="form-control rounded-0">
+                        <input aria-label="YouTube @" placeholder="YouTube @" name="cu[]" class="form-control rounded-0">
+                        <input aria-label="YouTube ID" placeholder="YouTube ID" name="ci[]" class="form-control rounded-0">
                     </div>
-                    <?php
-                        foreach ($channels as $key => $value) {
-                            $channelName = $key;
-                            $username = @$value["username"];
-                            $channelId = @$value["channelId"];
-                            $streamUrl = @$value["m3u8"];
-                    ?>
-                    <div class="input-group mt-1">
-                        <input type="text" aria-label="Kanal adı" placeholder="Kanal adı" name="cn[]" value="<?=$channelName?>" class="form-control rounded-0">
-                        <span class="input-group-text">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                                <path fill-rule="evenodd" d="M11.5 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L11 2.707V14.5a.5.5 0 0 0 .5.5zm-7-14a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L4 13.293V1.5a.5.5 0 0 1 .5-.5z"/>
-                            </svg>
-                        </span>
-                        
-                        <?php
-                        if(isset($streamUrl) && !empty($streamUrl) && !is_null($streamUrl)){?>
-                            <input type="text" aria-label="Kanal Username" placeholder="Kanal Username" name="su[]" value="<?=$streamUrl?>" class="form-control rounded-0">
-                        <?php } else { ?>
-                            <input type="text" aria-label="Kanal Username" placeholder="Kanal Username" name="su[]" value="" class="form-control rounded-0">
-                        <?php } ?>
-                        <?php
-                        if(isset($username) && !empty($username) && !is_null($username)){?>
-                            <input type="text" aria-label="Kanal Username" placeholder="Kanal Username" name="cu[]" value="<?=$username?>" class="form-control rounded-0">
-                        <?php } else { ?>
-                            <input type="text" aria-label="Kanal Username" placeholder="Kanal Username" name="cu[]" value="" class="form-control rounded-0">
-                        <?php } ?>
-                        <?php
-                        if(isset($channelId) && !empty($channelId) && !is_null($channelId)){?>
-                            <input type="text" aria-label="Kanal ID" placeholder="Kanal ID" name="ci[]" value="<?=$channelId?>" class="form-control rounded-0">
-                        <?php } else { ?>
-                            <input type="text" aria-label="Kanal ID" placeholder="Kanal ID" name="ci[]" value="" class="form-control rounded-0">
-                        <?php } ?>
-                    </div>
-                <?php } ?>
-                </div>
-                <span id="add" class="btn btn-outline-light w-100 rounded-0 mt-2 mb-3"><?php echo $i18n['add-new-channel']; ?></span>
+                </template>
+                <div id="sortable"></div>
+                <button type="button" id="add" class="btn btn-outline-light w-100 rounded-0 mt-2 mb-3"><?=$i18n['add-new-channel']?></button>
                 <button type="submit" class="btn btn-outline-light w-100 rounded-0 mt-2 mb-5"><?php echo $i18n['save-settings']; ?></button>
             </form>
             <div class="mt-2 py-2 text-center position-absolute bottom-0 start-50 translate-middle-x text-bg-dark" style="font-size:.78em; width: 368px;">
@@ -597,53 +544,5 @@
             </div>
         </div>
     </div>
-    <script src="assets/js/bootstrap.bundle-5.2.3.min.js"></script>
-    <script src="assets/js/jquery-3.6.3.min.js"></script>
-    <script src="assets/js/jquery-ui-1.13.2.js"></script>
-    <script>
-        $( function() {
-            $( "#sortable" ).sortable();
-        } );
-
-        function toggle_fullscreen() {
-            if (!document.fullscreenElement && // alternative standard method
-                !document.mozFullScreenElement && !document.webkitFullscreenElement) {  // current working methods
-                if (document.documentElement.requestFullscreen) {
-                    document.documentElement.requestFullscreen();
-                } else if (document.documentElement.mozRequestFullScreen) {
-                    document.documentElement.mozRequestFullScreen();
-                } else if (document.documentElement.webkitRequestFullscreen) {
-                    document.documentElement.webkitRequestFullscreen(Element.ALLOW_KEYBOARD_INPUT);
-                }
-                document.body.setAttribute("fullscreen","") 
-            } else {
-                if (document.cancelFullScreen) {
-                    document.cancelFullScreen();
-                } else if (document.mozCancelFullScreen) {
-                    document.mozCancelFullScreen();
-                } else if (document.webkitCancelFullScreen) {
-                    document.webkitCancelFullScreen();
-                }
-                document.body.removeAttribute("fullscreen") 
-            }
-        }
-        function check_fullscreen() { // Because users can exit & enter fullscreen differently
-            if (document.fullscreenElement || document.webkitIsFullScreen || document.mozFullScreen) { 
-                document.body.setAttribute("fullscreen","") 
-            } else { 
-                document.body.removeAttribute("fullscreen") 
-            }
-        }
-        setInterval(function(){ check_fullscreen();}, 1000);
-
-        if ('serviceWorker' in navigator) {navigator.serviceWorker.register('assets/js/sw.js').then(function() {}, function() {});}
-
-        $("#add").click(function (e) {
-            $("#sortable").append('<div class="input-group mt-1"><input type="text" aria-label="Kanal adı" placeholder="Kanal adı" name="cn[]" value="" class="form-control rounded-0"><span class="input-group-text"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.5 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L11 2.707V14.5a.5.5 0 0 0 .5.5zm-7-14a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L4 13.293V1.5a.5.5 0 0 1 .5-.5z"/></svg></span><input type="text" aria-label="Kanal Username" placeholder="Kanal Username" name="cu[]" value="" class="form-control rounded-0"><input type="text" aria-label="Kanal ID" placeholder="Kanal ID" name="ci[]" value="" class="form-control rounded-0"></div>');
-        });
-    </script>
-    <script>
-        var channelList = <?=json_encode($channels)?>;
-    </script>
 </body>
 </html>
