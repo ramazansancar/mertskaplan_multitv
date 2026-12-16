@@ -365,8 +365,20 @@
             max-width: 100vw;
             margin: 0 auto;
         }
-        .row div, iframe {
+        .msk-aspectRatio {
             aspect-ratio: 16/9;
+        }
+        @-webkit-keyframes blinker {
+            from {background-color: #f00;}
+            to {background-color: #212529;}
+        }
+        .msk-optionsButton {
+            text-decoration: blink;
+            -webkit-animation-name: blinker;
+            -webkit-animation-duration: 0.6s;
+            -webkit-animation-iteration-count: 10;
+            -webkit-animation-timing-function: ease-in-out;
+            -webkit-animation-direction: alternate;
         }
         .msk-optionsButton:hover span {
             display: inline !important;
@@ -400,8 +412,8 @@
     </style>
 </head>
 <body class="text-bg-dark">
-    <div class="msk-container">
-        <div class="<?=$rowClass?>">
+    <div class="msk-container msk-aspectRatio">
+        <div class="<?=$rowClass?> msk-aspectRatio justify-content-center align-items-center m-0">
         <?php foreach ($channels as $chanel => $slug) {
             $channelId = isset($slug['channelId']) ? $slug['channelId'] : null;
             $username = isset($slug['username']) ? $slug['username'] : null;
@@ -409,27 +421,23 @@
 
             if(isset($channelId) && !empty($channelId) && !is_null($channelId) && isset($username) && !empty($username) && !is_null($username)){
                 echo '
-                    <div class="col text-center p-0">
-                        <iframe class="d-grid" width="100%" height="100%" src="embed?channelId='. $channelId .'&username='.$username.'&channelName='.$channelName.'&autoplay='. $autoplay .'&mute='.$mute.'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    <div class="col msk-aspectRatio text-center p-0">
+                        <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="embed?channelId='. $channelId .'&username='.$username.'&channelName='.$channelName.'&autoplay='. $autoplay .'&mute='.$mute.'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
                     </div>
                 ';
             }else if(isset($channelId) && !empty($channelId) && !is_null($channelId)){
                 echo '
-                    <div class="col text-center p-0">
-                        <iframe class="d-grid" width="100%" height="100%" src="embed?channelId='. $channelId .'&channelName='.$channelName.'&autoplay='. $autoplay .'&mute='.$mute.'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    <div class="col msk-aspectRatio text-center p-0">
+                        <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="embed?channelId='. $channelId .'&channelName='.$channelName.'&autoplay='. $autoplay .'&mute='.$mute.'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
                     </div>
                 ';
             }else if(isset($username) && !empty($username) && !is_null($username)){
                 echo '
-                    <div class="col text-center p-0">
-                        <iframe class="d-grid" width="100%" height="100%" src="embed?username='.$username.'&channelName='.$channelName.'&autoplay='. $autoplay .'&mute='.$mute.'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    <div class="col msk-aspectRatio text-center p-0">
+                        <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="embed?username='.$username.'&channelName='.$channelName.'&autoplay='. $autoplay .'&mute='.$mute.'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
                     </div>
                 ';
             }else{
-                //var_dump($chanel);
-                //var_dump($slug);
-
-                //echo 'test';
                 continue;
             }
         } ?>
@@ -470,13 +478,13 @@
 
             <h5>Kanal sayısı</h5>
             <div class="btn-group w-100" role="group" aria-label="Ayarlar">
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 4)  ? ' active' : ''?>" href="?<?=changeChannel(4)?>">4</a>
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 9)  ? ' active' : ''?>" href="?<?=changeChannel(9)?>">9</a>
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 16) ? ' active' : ''?>" href="?<?=changeChannel(16)?>">16</a>
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 25) ? ' active' : ''?>" href="?<?=changeChannel(25)?>">25</a>
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 30) ? ' active' : ''?>" href="?<?=changeChannel(30)?>">30</a>
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 40) ? ' active' : ''?>" href="?<?=changeChannel(40)?>">40</a>
-                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 500) ? ' active' : ''?>" href="?<?=changeChannel(500)?>">Tümü</a>
+                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 4)  ? ' active' : ''?>" href="?<?=changeChannel(4)?>" rel="alternate">4</a>
+                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 9)  ? ' active' : ''?>" href="?<?=changeChannel(9)?>" rel="alternate">9</a>
+                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 16) ? ' active' : ''?>" href="?<?=changeChannel(16)?>" rel="alternate">16</a>
+                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 25) ? ' active' : ''?>" href="?<?=changeChannel(25)?>" rel="alternate">25</a>
+                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 30) ? ' active' : ''?>" href="?<?=changeChannel(30)?>" rel="alternate">30</a>
+                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 40) ? ' active' : ''?>" href="?<?=changeChannel(40)?>" rel="alternate">40</a>
+                <a type="button" class="btn btn-outline-light rounded-0<?=($channelSize == 500) ? ' active' : ''?>" href="?<?=changeChannel(500)?>" rel="alternate">Tümü</a>
             </div>
 
             <form methot="get" action="">
