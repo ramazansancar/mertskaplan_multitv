@@ -124,6 +124,9 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
     assert.ok(!segments.some(name => name.startsWith('360_')));
     assert.equal(await page.locator('#resolution').innerText(), '144p');
     assert.equal(await page.locator('#clock').isVisible(), true);
+    // A slow first segment can outlast the auto-hide timer. Move the pointer
+    // over the bar before clicking, just as a viewer would.
+    await page.mouse.move(55, 238);
     await page.locator('#mute-toggle').click();
     await page.waitForFunction(() => !video.muted);
     await page.waitForSelector('.channel-name .equalizer');
