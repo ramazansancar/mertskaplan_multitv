@@ -107,7 +107,19 @@ function videoResult($html, $error = 'source unavailable') {
 }
 
 function getVideoId($channelInfo, $clearCache = false, $fetch = 'fetchYouTubePage') {
-    return lookupVideoSource(Security::videoSource($channelInfo), $clearCache, $fetch);
+    $result = lookupVideoSource(Security::videoSource($channelInfo), $clearCache, $fetch);
+    return withChannelNameFallback($result, $channelInfo);
+}
+
+// Apply the caller's label after the shared cache has been read or written.
+function withChannelNameFallback($result, $channelInfo) {
+    if (($result['data']['name'] === null || $result['data']['name'] === '') && isset($channelInfo['channelName'])) {
+        $name = Security::channelName($channelInfo['channelName']);
+        if ($name !== '') {
+            $result['data']['name'] = $name;
+        }
+    }
+    return $result;
 }
 
 // Accept only the source pair returned by Security::videoSource().

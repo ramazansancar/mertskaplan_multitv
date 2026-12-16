@@ -6,6 +6,6 @@ $source = Security::videoSource($_GET);
 if ($source[1] === '') {
     http_response_code(400);
 }
-$result = lookupVideoSource($source);
+$result = withChannelNameFallback(lookupVideoSource($source), $_GET);
 unset($result['cache'], $result['lastUpdate']);
 echo json_encode($result);
