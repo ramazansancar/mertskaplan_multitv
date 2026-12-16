@@ -8,7 +8,7 @@
 
 ## Kullanım
 
-[Yerel Multi TV](http://127.0.0.1:8098/) varsayılan olarak dokuz haber kanalı açar. [16’lı ekranı](http://127.0.0.1:8098/?channelSize=16) veya [tüm haber kanallarını](http://127.0.0.1:8098/?channelSize=500) doğrudan açabilirsiniz. [Eski çevrim içi adres](https://labs.ramazansancar.com.tr/multitv/) 16 Aralık 2026 kontrolünde HTTP 530 döndürdü.
+[Yerel Multi TV](http://127.0.0.1:8098/) varsayılan olarak dokuz haber kanalı açar. [16’lı ekranı](http://127.0.0.1:8098/?channelSize=16) veya [tüm haber kanallarını](http://127.0.0.1:8098/?channelSize=500) doğrudan açabilirsiniz.
 
 ### Listeden kanal seçme
 
@@ -61,10 +61,17 @@ Her iki yöntemde de [http://127.0.0.1:8098/](http://127.0.0.1:8098/) adresini a
 
 ### Kaynak kodundan derleme
 
-Depoyu klonladıktan sonra proje dizininde çalıştırın. Yerel imaja ayrı bir ad verebilirsiniz.
+Depoyu klonladıktan sonra proje dizininde çalıştırın. Dockerfile, resmî Alpine 3.25 imajını [Amazon ECR Public](https://gallery.ecr.aws/docker/library/alpine) üzerinden alır.
 
 ```sh
-MULTITV_IMAGE=multitv:local docker compose up -d --build --wait
+MULTITV_IMAGE=multitv:local docker compose up -d --build --pull never --wait
+```
+
+Farklı bir kayıt sunucusu kullanmak için derleme sırasında `ALPINE_IMAGE` değerini değiştirebilirsiniz. [Google’ın imaj önbelleği](https://docs.cloud.google.com/artifact-registry/docs/pull-cached-dockerhub-images) ile derlemek için aşağıdaki komutları kullanın.
+
+```sh
+MULTITV_IMAGE=multitv:local docker compose build --pull --build-arg ALPINE_IMAGE=mirror.gcr.io/library/alpine:3.25 multitv
+MULTITV_IMAGE=multitv:local docker compose up -d --no-build --pull never --wait
 ```
 
 ### Compose ayarları
@@ -99,6 +106,8 @@ MULTITV_REDIS_PREFIX=multitv
 Uygulama yeni bir Redis servisi başlatmaz. Aynı sunucuyu başka projelerle paylaşırken her kurulum için ayrı bir önek seçin. Bağlantı kurulamazsa dosya önbelleği devreye girer. [Redis bağlantı rehberi](docs/redis.md) ortak Docker ağı, TLS, kimlik doğrulama ve kontrol adımlarını içerir.
 
 ## GitHub Actions ile imaj yayımlama
+
+İş akışı Alpine ve testlerdeki Redis imajını Amazon ECR Public’ten alır. QEMU ve BuildKit için Google’ın `mirror.gcr.io` önbelleğindeki imajlar SHA-256 özetleriyle sabitlenmiştir. Multi TV imajı GitHub Container Registry’ye (GHCR) yayımlanır.
 
 [Container image iş akışı](.github/workflows/container.yml) PHP regresyon testlerini ve JavaScript sözdizimi kontrollerini çalıştırır. AMD64 ve ARM64 üzerinde imajı derleyip sağlık durumunu, HTTP yollarını, yerel oynatıcı dosyasını ve önbellek yazma iznini denetler. Geçici Redis sunucusuyla kimlik doğrulamayı, anahtar önekini, toplu sorguyu ve kayıt sürelerini sınar. İki mimaride de kontroller geçince yayımlama adımı çalışır.
 
