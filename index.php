@@ -63,8 +63,9 @@
     <link rel="canonical" href="https://labs.ramazansancar.com.tr/multitv/">
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/embeds.css?v=2">
+    <link rel="stylesheet" href="assets/css/settings.css?v=1">
     <script defer src="assets/js/bootstrap.bundle-5.2.3.min.js"></script>
-    <script defer src="assets/js/multitv.js?v=2"></script>
+    <script defer src="assets/js/multitv.js?v=3"></script>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="assets/img/logo/multitv-192.png">
@@ -116,23 +117,6 @@
         iframe {
             background: transparent;
         }
-        .channel-columns, #sortable > .input-group {
-            display: grid;
-            grid-template-columns: 1fr 2rem 1fr 1fr 1fr;
-            align-items: stretch;
-        }
-        .channel-columns {
-            margin-top: .65rem;
-            font-size: .78rem;
-            font-weight: 600;
-            color: #dee2e6;
-            text-align: center;
-            align-items: end;
-            overflow-wrap: anywhere;
-        }
-        #sortable .form-control { width: 100%; min-width: 0; padding-inline: .35rem; }
-        .reorder { cursor: grab; touch-action: none; }
-        .dragging { opacity: 0.65; }
         @media (prefers-reduced-motion: reduce) {
             .msk-optionsButton { animation: none; }
         }

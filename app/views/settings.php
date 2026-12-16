@@ -18,58 +18,81 @@
         </div>
     </div>
     <div class="offcanvas-body">
-        <h5>Yayın Tipi</h5>
-        <div class="btn-group w-100" role="group" aria-label="<?php echo $i18n['settings']; ?>">
-            <a type="button" class="btn btn-outline-info rounded-0<?=$type === 'haber' ? ' active' : ''?>" href="?type=haber">Haber</a>
-            <a type="button" class="btn btn-outline-info rounded-0<?=$type === 'politikaci' ? ' active' : ''?>" href="?type=politikaci">Politikacı</a>
-            <a type="button" class="btn btn-outline-info rounded-0<?=$type === 'partiler' ? ' active' : ''?>" href="?type=partiler">Partiler</a>
-            <a type="button" class="btn btn-outline-info rounded-0<?=$type === 'belediye' ? ' active' : ''?>" href="?type=belediye">Belediye</a>
+        <div class="settings-groups">
+            <section>
+                <h2><?=$i18n['channel-type']?></h2>
+                <div class="settings-choices">
+                    <?php foreach (['haber', 'politikaci', 'partiler', 'belediye'] as $category): ?>
+                        <a href="?type=<?=$category?>"<?=$type === $category ? ' aria-current="true"' : ''?>><?=$i18n[$category]?></a>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+            <section>
+                <h2><?=$i18n['number-of-channels']?></h2>
+                <div class="settings-choices">
+                    <?php foreach ([4, 9, 16, 25, 30, 40, 500] as $count): ?>
+                        <a href="?channelSize=<?=$count?>"<?=$channelSize === $count ? ' aria-current="true"' : ''?>><?=$count === 500 ? $i18n['all-channels'] : $count?></a>
+                    <?php endforeach; ?>
+                </div>
+            </section>
         </div>
-
-        <h2 class="h5"><?php echo $i18n['number-of-channels']; ?></h2>
-        <div class="btn-group w-100" role="group" aria-label="<?php echo $i18n['settings']; ?>">
-            <?php foreach ([4, 9, 16, 25, 30, 40, 500] as $count): ?>
-                <a class="btn btn-outline-light rounded-0<?=$channelSize === $count ? ' active' : ''?>" href="?channelSize=<?=$count?>" rel="alternate"><?=$count === 500 ? 'Tümü' : $count?></a>
-            <?php endforeach; ?>
-        </div>
-
-        <form method="get" action="">
-            <div class="form-check form-switch mt-4">
-                <input type="hidden" value="off" name="autoplay">
-                <input class="form-check-input" type="checkbox" role="switch" id="autoplay" name="autoplay"<?=$autoplay ? ' checked' : ''?>>
-                <label class="form-check-label" for="autoplay"><?=$i18n['auto-play']?></label>
-            </div>
+        <form method="get" action="" id="channel-editor" autocomplete="off">
+            <input type="hidden" name="type" value="<?=$type?>">
             <input type="hidden" name="channelSize" value="<?=$channelSize?>">
             <?php if (isset($_GET['lang'])): ?>
                 <input type="hidden" name="lang" value="<?=$lang?>">
             <?php endif; ?>
-
-            <h2 class="mt-4 h5"><?=$i18n['change-channels']?></h2>
-            <span class="form-text">YouTube kanal kimliği, kullanıcı adı veya M3U8 yayın adresi girin.</span>
+            <div class="editor-heading">
+                <h2><?=$i18n['change-channels']?></h2>
+                <div class="form-check form-switch">
+                    <input type="hidden" value="off" name="autoplay">
+                    <input class="form-check-input" type="checkbox" role="switch" id="autoplay" name="autoplay"<?=$autoplay ? ' checked' : ''?>>
+                    <label class="form-check-label" for="autoplay"><?=$i18n['auto-play']?></label>
+                </div>
+            </div>
+            <p class="editor-help"><?=$i18n['change-channels-text']?></p>
             <script type="application/json" id="channel-data"><?=Security::jsonForHtml($settings)?></script>
             <template id="channel-row">
-                <div class="input-group mt-1">
-                    <input aria-label="<?=Security::html($i18n['channel-name'])?>" placeholder="<?=Security::html($i18n['channel-name'])?>" name="cn[]" class="form-control rounded-0">
-                    <button type="button" class="reorder btn btn-light rounded-0" aria-label="Sırala" title="Sürükleyin veya yukarı ve aşağı ok tuşlarını kullanın">↕</button>
-                    <input aria-label="M3U8" placeholder="M3U8" name="su[]" class="form-control rounded-0">
-                    <input aria-label="YouTube @" placeholder="YouTube @" name="cu[]" class="form-control rounded-0">
-                    <input aria-label="YouTube ID" placeholder="YouTube ID" name="ci[]" class="form-control rounded-0">
+                <div class="channel-row">
+                    <button type="button" class="reorder" aria-label="<?=$i18n['reorder']?>" title="<?=$i18n['reorder-help']?>">
+                        <svg viewBox="0 0 10 18" width="10" height="18" aria-hidden="true">
+                            <path d="M2 3h.1M8 3h.1M2 9h.1M8 9h.1M2 15h.1M8 15h.1" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                    <label>
+                        <span><?=$i18n['column-name']?></span>
+                        <input placeholder="<?=$i18n['column-name']?>" name="cn[]" class="form-control">
+                    </label>
+                    <label>
+                        <span><?=$i18n['column-stream']?> · M3U8</span>
+                        <textarea placeholder="https://…/live.m3u8" name="su[]" class="form-control" rows="1" spellcheck="false"></textarea>
+                    </label>
+                    <label>
+                        <span>YouTube · <?=$i18n['column-handle']?></span>
+                        <input placeholder="@youtube" name="cu[]" class="form-control" spellcheck="false">
+                    </label>
+                    <label>
+                        <span>YouTube · <?=$i18n['column-id']?></span>
+                        <input placeholder="UC…" name="ci[]" class="form-control" spellcheck="false">
+                    </label>
                 </div>
             </template>
             <div class="channel-columns" aria-hidden="true">
+                <span>#</span>
                 <span><?=$i18n['column-name']?></span>
-                <span></span>
-                <span><?=$i18n['column-stream']?></span>
-                <span><?=$i18n['column-handle']?></span>
-                <span><?=$i18n['column-id']?></span>
+                <span><?=$i18n['column-stream']?> · M3U8</span>
+                <span>YouTube · <?=$i18n['column-handle']?></span>
+                <span>YouTube · <?=$i18n['column-id']?></span>
             </div>
             <div id="sortable"></div>
-            <button type="button" id="add" class="btn btn-outline-light w-100 rounded-0 mt-2 mb-3"><?=$i18n['add-new-channel']?></button>
-            <button type="submit" class="btn btn-outline-light w-100 rounded-0 mt-2 mb-5"><?php echo $i18n['save-settings']; ?></button>
         </form>
-        <div class="mt-2 py-2 text-center position-absolute bottom-0 start-50 translate-middle-x text-bg-dark" style="font-size:.78em; width: 368px;">
-            <a href="https://github.com/ramazansancar/mertskaplan_multitv/blob/main/LICENSE" rel="license external nofollow noopener" target="_blank" class="link-light text-decoration-none">MIT Lisansı<a> ile geliştirilmiştir. |
-            <a href="https://github.com/ramazansancar/mertskaplan_multitv" rel="external noopener" target="_blank" class="link-light text-decoration-none">GitHub</a>
-        </div>
+        <footer class="settings-links">
+            <a href="https://github.com/ramazansancar/mertskaplan_multitv/blob/main/LICENSE" rel="license external noopener" target="_blank">MIT</a>
+            · <a href="https://github.com/ramazansancar/mertskaplan_multitv" rel="external noopener" target="_blank">GitHub</a>
+        </footer>
+    </div>
+    <div class="editor-actions">
+        <button type="button" id="add" class="btn btn-outline-light">+ <?=$i18n['add-new-channel']?></button>
+        <button type="submit" form="channel-editor" class="btn save-settings"><?=$i18n['save-settings']?></button>
     </div>
 </div>

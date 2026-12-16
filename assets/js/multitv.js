@@ -83,15 +83,16 @@ var channelList;
     // Capture on the list so moving a row does not detach the capture target.
     let dragged;
     list.addEventListener('pointerdown', event => {
-        if (!event.target.matches('.reorder') || event.button !== 0 || !event.isPrimary) return;
-        dragged = event.target.parentElement;
+        const handle = event.target.closest('.reorder');
+        if (!handle || event.button !== 0 || !event.isPrimary) return;
+        dragged = handle.parentElement;
         dragged.classList.add('dragging');
         list.setPointerCapture(event.pointerId);
     });
     list.addEventListener('pointermove', event => {
         if (!dragged || !list.hasPointerCapture(event.pointerId)) return;
         const target = document.elementFromPoint(event.clientX, event.clientY);
-        const row = target && target.closest('#sortable > .input-group');
+        const row = target && target.closest('#sortable > .channel-row');
         if (!row || row === dragged) return;
         if (dragged.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) {
             row.after(dragged);

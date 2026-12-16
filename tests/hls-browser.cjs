@@ -237,5 +237,35 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
     assert.equal(await page.locator('.channel-columns span').count(), 5);
     assert.deepEqual(await page.evaluate(() => window.channelList), channels);
     assert.equal(await page.locator('#sortable [name="su[]"]').first().inputValue(), channels.NTV.m3u8);
+    await page.waitForSelector('#offcanvasRight.show:not(.showing)');
+    assert.equal(await page.locator('.channel-row').count(), 16);
+    for (const width of [320, 390, 768, 900, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        const panel = await page.evaluate(() => {
+            const body = document.querySelector('.offcanvas-body');
+            const columns = document.querySelector('.channel-columns');
+            const fields = [...document.querySelectorAll('.channel-row .form-control')];
+            const url = document.querySelector('textarea[name="su[]"]');
+            return {
+                fits: body.scrollWidth <= body.clientWidth && fields.every(el => el.clientWidth >= 150),
+                wrapped: url.scrollHeight <= url.clientHeight + 1,
+                headings: columns.clientHeight > 0,
+                labels: !!document.querySelector('.channel-row label span').clientHeight,
+                overlap: body.getBoundingClientRect().bottom > document.querySelector('.editor-actions').getBoundingClientRect().top
+            };
+        });
+        assert.deepEqual(panel, { fits: true, wrapped: true, headings: width >= 900,
+            labels: width < 900, overlap: false }, 'Channel editor at ' + width + 'px');
+    }
+    await page.locator('#add').click();
+    const row = page.locator('.channel-row').last();
+    await row.locator('[name="cn[]"]').fill('Test stream');
+    await row.locator('[name="su[]"]').fill(base + 'live.m3u8');
+    await row.locator('.reorder').press('ArrowUp');
+    const form = await page.evaluate(() => {
+        const data = new FormData(document.getElementById('channel-editor'));
+        return [data.getAll('cn[]')[15], data.getAll('su[]')[15], data.getAll('su[]')[0]];
+    });
+    assert.deepEqual(form, ['Test stream', base + 'live.m3u8', channels.NTV.m3u8]);
     assert.deepEqual(errors, []);
 });
