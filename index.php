@@ -11,11 +11,40 @@
 
     include_once 'i18n.php';
 
+    function m3u8_cors($stream_url, $headers = array()) {
+        /*
+        https://github.com/ramazansancar/Toasty360_Roxy-cors-proxy
+        Source: https://github.com/Toasty360/Roxy
+        Encoding Instructions
+          Encode M3U8 URL:
+            btoa('http://example.com/stream.m3u8');
+          Encode Headers (if needed):
+            btoa(JSON.stringify({ Referrer: 'https://anitaku.bz' }));
+
+        Use the following format to access the proxy:
+          /proxy?url=<encoded_m3u8_url>&headers=<encoded_headers>
+          url: Base64-encoded M3U8 URL.
+          headers: (Optional) Base64-encoded JSON string for custom headers.
+        */
+          // Old Proxy (m3u8)
+        $result = "https://slave.ramazansancar.workers.dev/proxy?url=";
+        $result .= urlencode(base64_encode($stream_url));
+        if (!empty($headers)) {
+            $result .= "&headers=" . base64_encode(json_encode($headers));
+        } else {
+            $result .= "&headers=" . base64_encode("{}");
+        }
+
+        return base64_encode($result);
+    }
+
     if (isset($_GET['cn']) && (isset($_GET['ci']) || isset($_GET['cu']))) {
         $channels = array();
         foreach ($_GET['cn'] as $key => $cn) {
             if((!empty($_GET['ci'][$key]) || !empty($_GET['cu'][$key])) && !empty($cn)){
                 $channels[$cn] = ["channelId" => $_GET['ci'][$key], "username" => $_GET['cu'][$key]];
+            }else if(!empty($_GET['su'][$key]) && !empty($cn)){
+                $channels[$cn] = ["m3u8" => $_GET['su'][$key]];
             }else{
                 continue;
             }
@@ -202,6 +231,10 @@
             default:
                 $footer = 'Sadece aktif olan haber kanalları listelenmiştir. Eklenmesini istediğiniz kanallar için <a href="https://github.com/ramazansancar/mertskaplan_multitv/issues/new">buraya</a> tıklayarak bize ulaşabilirsiniz.';
                 $channels = array(
+                    //"TV8.5" => ["m3u8" => m3u8_cors("https://tv8.daioncdn.net/tv8bucuk/tv8bucuk.m3u8?app=tv8bucuk_web&ce=3", json_encode(["Referer" => "https://www.tv8bucuk.com/tv8-5-canli-yayin"]))],
+                    //"TV8.5" => ["m3u8" => base64_encode("https://slave.ramazansancar.workers.dev/proxy?url=aHR0cHM6Ly90djguZGFpb25jZG4ubmV0L3R2OGJ1Y3VrL3R2OGJ1Y3VrLm0zdTg%2FYXBwPXR2OGJ1Y3VrX3dlYiZjZT0zJnBwaWQ9N2I2ZDYyMjk5ODRlMTYwY2E0MTNlN2JkZTk1ZjlkZDc%3D&headers=e30=")], // https://tv8.daioncdn.net/tv8bucuk/tv8bucuk.m3u8?app=tv8bucuk_web&ce=3&ppid=7b6d6229984e160ca413e7bde95f9dd7
+                    //"TV8" => ["m3u8" => base64_encode("https://slave.ramazansancar.workers.dev/proxy?url=aHR0cHM6Ly90djguZGFpb25jZG4ubmV0L3R2OC90djgubXNoaWZ0Lm1lZGlhL3BsYXlpc3QubXNoaWZ0P2FwcD10djg%2FYXBwPXR2OF9tZWRpYV9wbGF5aXN0JmNlPTMmcHBpZD03YjZkNjIyOTk4NGUxNjBjYTQxM2U3YmRlOTVmOWQ3&headers=e30=")], // https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788&ce=3&ppid=7b6d6229984e160ca413e7bde95f9dd7
+                    //"TV8.5" => ["m3u8" => "https://mn-nl.mncdn.com/tvnet/tvnet/playlist.m3u8"],
                     "NTV" => ["channelId" => "UC9TDTjbOjFB9jADmPhSAPsw", "username" => "NTV"],
                     //"CNN Türk" => ["channelId" => "UCV6zcRug6Hqp1UX_FdyUeBg", "username" => "cnnturk"], // Diğer uygulamalarda oynatma, video sahibi tarafından devre dışı bırakıldı
                     //"Habertürk" => ["channelId" => "UCn6dNfiRE_Xunu7iMyvD7AA", "username" => "haberturktv"], // Diğer uygulamalarda oynatma, video sahibi tarafından devre dışı bırakıldı
@@ -419,9 +452,17 @@
         <?php foreach ($channels as $chanel => $slug) {
             $channelId = isset($slug['channelId']) ? $slug['channelId'] : null;
             $username = isset($slug['username']) ? $slug['username'] : null;
+            $streamUrl = isset($slug['m3u8']) ? $slug['m3u8'] : null;
             $channelName = isset($chanel) ? $chanel : null;
 
-            if(isset($channelId) && !empty($channelId) && !is_null($channelId) && isset($username) && !empty($username) && !is_null($username)){
+            if(isset($streamUrl) && !empty($streamUrl) && !is_null($streamUrl)){
+                echo '
+                    <div class="col msk-aspectRatio text-center p-0">
+                        <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="m3u8?streamUrl='. $streamUrl .'&channelName='.$channelName.'&autoplay='. $autoplay .'&mute='.$mute.'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
+                    </div>
+                ';
+
+            }else if(isset($channelId) && !empty($channelId) && !is_null($channelId) && isset($username) && !empty($username) && !is_null($username)){
                 echo '
                     <div class="col msk-aspectRatio text-center p-0">
                         <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="embed?channelId='. $channelId .'&username='.$username.'&channelName='.$channelName.'&autoplay='. $autoplay .'&mute='.$mute.'" title="'. $channelName .'" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
@@ -507,14 +548,16 @@
                         <span class="input-group-text disabled">
                             ||||
                         </span>
+                        <input disabled type="text" aria-label="Yayın" placeholder="Yayın" value="Yayın" class="form-control rounded-0">
                         <input disabled type="text" aria-label="Kanal Username" placeholder="Kanal Username" value="Kanal Kullanıcı adı" class="form-control rounded-0">
                         <input disabled type="text" aria-label="Kanal ID" placeholder="Kanal ID" value="Kanal ID" class="form-control rounded-0">
                     </div>
                     <?php
                         foreach ($channels as $key => $value) {
                             $channelName = $key;
-                            $username = $value["username"];
-                            $channelId = $value["channelId"];
+                            $username = @$value["username"];
+                            $channelId = @$value["channelId"];
+                            $streamUrl = @$value["m3u8"];
                     ?>
                     <div class="input-group mt-1">
                         <input type="text" aria-label="Kanal adı" placeholder="Kanal adı" name="cn[]" value="<?=$channelName?>" class="form-control rounded-0">
@@ -523,8 +566,25 @@
                                 <path fill-rule="evenodd" d="M11.5 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L11 2.707V14.5a.5.5 0 0 0 .5.5zm-7-14a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L4 13.293V1.5a.5.5 0 0 1 .5-.5z"/>
                             </svg>
                         </span>
-                        <input type="text" aria-label="Kanal Username" placeholder="Kanal Username" name="cu[]" value="<?=$username?>" class="form-control rounded-0">
-                        <input type="text" aria-label="Kanal ID" placeholder="Kanal ID" name="ci[]" value="<?=$channelId?>" class="form-control rounded-0">
+                        
+                        <?php
+                        if(isset($streamUrl) && !empty($streamUrl) && !is_null($streamUrl)){?>
+                            <input type="text" aria-label="Kanal Username" placeholder="Kanal Username" name="su[]" value="<?=$streamUrl?>" class="form-control rounded-0">
+                        <?php } else { ?>
+                            <input type="text" aria-label="Kanal Username" placeholder="Kanal Username" name="su[]" value="" class="form-control rounded-0">
+                        <?php } ?>
+                        <?php
+                        if(isset($username) && !empty($username) && !is_null($username)){?>
+                            <input type="text" aria-label="Kanal Username" placeholder="Kanal Username" name="cu[]" value="<?=$username?>" class="form-control rounded-0">
+                        <?php } else { ?>
+                            <input type="text" aria-label="Kanal Username" placeholder="Kanal Username" name="cu[]" value="" class="form-control rounded-0">
+                        <?php } ?>
+                        <?php
+                        if(isset($channelId) && !empty($channelId) && !is_null($channelId)){?>
+                            <input type="text" aria-label="Kanal ID" placeholder="Kanal ID" name="ci[]" value="<?=$channelId?>" class="form-control rounded-0">
+                        <?php } else { ?>
+                            <input type="text" aria-label="Kanal ID" placeholder="Kanal ID" name="ci[]" value="" class="form-control rounded-0">
+                        <?php } ?>
                     </div>
                 <?php } ?>
                 </div>
