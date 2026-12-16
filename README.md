@@ -10,6 +10,18 @@
 
 [Yerel Multi TV](http://127.0.0.1:8098/) varsayılan olarak dokuz haber kanalı açar. [16’lı ekranı](http://127.0.0.1:8098/?channelSize=16) veya [tüm haber kanallarını](http://127.0.0.1:8098/?channelSize=500) doğrudan açabilirsiniz. [Eski çevrim içi adres](https://labs.ramazansancar.com.tr/multitv/) 16 Aralık 2026 kontrolünde HTTP 530 döndürdü.
 
+### Listeden kanal seçme
+
+Sağ kenardaki **Kanal listesi** düğmesini veya **Ayarlar → Listeyi aç** seçeneğini kullanın. Liste, dört kategorideki yayın adresi tanımlı kanalları ve bağlantıdaki özel kanallarınızı gösterir. Listede gezinmek yeni yayın başlatmaz. Bir kanalın yanındaki sayı, açık olduğu ekranı gösterir.
+
+- **Fareyle** kanalı numaralı ekrana sürükleyin. Açık iki yayının yerini değiştirmek için ekranlardan birini diğerine sürükleyin.
+- **Telefonda** önce listedeki kanala, sonra hedef ekrana dokunun. Satırın solundaki noktalardan da sürükleyebilirsiniz.
+- **Klavyeyle** kanalı seçmek için Enter’a basın. Tab ile hedef ekrana geçip Enter’a basın. Esc seçimi iptal eder veya listeyi kapatır.
+
+Aramayı kategori filtresiyle birlikte kullanabilirsiniz. Düzen hemen geçerli olur ve sayfanın bağlantısına kaydedilir. **Bitti** ile listeyi kapatın. Yayın adreslerini elle değiştirmek için dişli düğmesini kullanabilirsiniz.
+
+### Kanal sayısı ve özel yayın adresleri
+
 1. Sağdaki dişli düğmesinden **Haber**, **Politikacı**, **Partiler** veya **Belediye** listesini seçin. Hazır seçenekler 4, 9, 16, 25, 30, 40 ve tüm kanallardır. `channelSize` parametresi 1 ile 500 arasında değer alır.
 2. **Kanalları değiştir** bölümüne kanal adını ve YouTube kullanıcı adını veya kanal kimliğini girin. M3U8 kullanıyorsanız iki YouTube alanını boş bırakın. Geçerli YouTube kimliği önceliklidir.
 3. Satırın solundan sürükleyin veya sıralama düğmesine odaklanıp yukarı ve aşağı oklarını kullanın. **Ayarları kaydet** seçimi adres çubuğuna yazar. Aynı düzeni yeniden açmak için bağlantıyı yer imlerine ekleyebilirsiniz. Özel yayın adresleri de bağlantıya girer. Gizli erişim bilgileri içeren bağlantıları paylaşmayın.
@@ -102,7 +114,7 @@ Uygulama yeni bir Redis servisi başlatmaz. Aynı sunucuyu başka projelerle pay
 | --- | --- |
 | `index.php`, `embed.php`, `detail.php`, `m3u8.php`, `get.php` | Web giriş noktaları ve geriye uyumlu YouTube arayüzü |
 | [app/channels/](app/channels/) | Haber, politikacı, parti ve belediye kanal listeleri |
-| [app/views/](app/views/) | Kanal düzenleyicisinin HTML şablonu |
+| [app/views/](app/views/) | Kanal listesi ve düzenleyicinin HTML şablonları |
 | [app/](app/) | YouTube, NTV, oynatıcı, dil seçimi, doğrulama ve önbellek kodu |
 | [assets/](assets/), [i18n/](i18n/) | Yerel arayüz dosyaları ve Türkçe, İngilizce, Fransızca, İspanyolca metinler |
 | [docker/](docker/), [tests/](tests/) | Lighttpd ve PHP yapılandırması, otomatik kontroller |
