@@ -5,7 +5,7 @@
 
 **TR |** Aynı anda birden fazla haber kanalını, televizyonu ya da YouTube kanalını izleyebileceğiniz bir çoklu ekran uygulaması.
 
-## Çevrim içi adres / Online address: [portal.ramazansancar.com.tr/multitv/](https://portal.ramazansancar.com.tr/multitv/ "https://portal.ramazansancar.com.tr/multitv/")
+## Çevrim içi adres / Online address: [labs.ramazansancar.com.tr/multitv/](https://labs.ramazansancar.com.tr/multitv/ "https://labs.ramazansancar.com.tr/multitv/")
 
 ## Açıklamalar (tr)
 
