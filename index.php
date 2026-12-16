@@ -240,7 +240,8 @@
                     //"beIN Sports Haber" => ["channelId" => "UCPe9vNjHF1kEExT5kHwc7aw", "username" => "beinsportsturkiye"],
                     "medyascope" => ["channelId" => "UCNCVuaQDvPrZ4oTKG90iqOA", "username" => "medyascope_tv"],
                     "A Spor" => ["channelId" => "UCJElRTCNEmLemgirqvsW63Q", "username" => "ASpor"], // telif hakkı sebebiyle kaldırıldı
-                    "Halk Televizyonu" => ["channelId" => "UC5avms4sytWlJ5HEpMLNXWg", "username" => "halktelevizyonucom"],
+                    // Konu bazlı yayınlar ve gazeteciler
+                    "Halk Televizyonu" => ["channelId" => HALK_TELEVIZYONU_ID, "username" => HALK_TELEVIZYONU_HANDLE],
                     
                     // Kaynak: https://x.com/onediocom/status/1854908524146364518
                     // Kaynak 2: https://www.marketingturkiye.com.tr/haberler/youtubeda-reytingi-en-yuksek-gazeteci-kim/
@@ -460,11 +461,11 @@
                 $cached = $source[1] !== '' ? cachedVideoAtPath(videoCachePath($source)) : null;
                 $src = $cached
                     ? youtubePlayerUrl($cached, $source, $autoplay, $mute)
-                    : 'embed?' . http_build_query(array_filter($channel) + $options, '', '&');
+                    : 'embed?' . http_build_query(array_filter($channel) + $options + ['lang' => $lang], '', '&');
             }
         ?>
             <div class="col msk-aspectRatio text-center p-0 position-relative">
-                <?php if ($cached) channelBadge($name, true); ?>
+                <?php if ($cached) channelBadge($name, true, $cached['data'], $i18n); ?>
                 <?php if ($defer): ?><template class="deferred-player"><?php endif; ?>
                 <iframe class="d-grid msk-aspectRatio" width="100%" height="100%" src="<?=Security::html($src)?>" title="<?=Security::html($name)?>" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy" allowfullscreen></iframe>
                 <?php if ($defer): ?></template><?php endif; ?>

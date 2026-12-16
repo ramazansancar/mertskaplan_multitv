@@ -27,6 +27,6 @@ $url = youtubePlayerUrl($details, $source, Security::playerOption($_GET, 'autopl
 <link rel="stylesheet" href="assets/css/embeds.css?v=2">
 <body class="player">
 <script>var detail = <?=Security::jsonForHtml($details)?>;</script>
-<?php channelBadge($name, $details['cache']); ?>
+<?php channelBadge($name, $details['cache'], $details['data']); ?>
 <iframe width="100%" height="100%" src="<?=Security::html($url)?>" title="<?=Security::html($name)?>" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
 </body>
