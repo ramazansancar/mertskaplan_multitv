@@ -1,5 +1,5 @@
 <?php
-
+header('Content-Type: application/json');
 function getVideoId($channelInfo){
   $channelInfo['channelId'] = isset($channelInfo['channelId']) ? $channelInfo['channelId'] : null;
   $channelInfo['username'] = isset($channelInfo['username']) ? $channelInfo['username'] : null;
