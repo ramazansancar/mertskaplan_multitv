@@ -158,17 +158,19 @@ Dosya ve Redis modları aynı süreleri kullanır. Ana sayfa, oynatıcı ve kana
 
 ### NTV trafiği hangi ağdan geçiyor?
 
-**Görüntü ve ses parçaları doğrudan yayıncıdan izleyicinin tarayıcısına gelir.** Multi TV sunucusu NTV için yalnızca oynatma listelerine aracılık eder.
+**NTV’nin görüntü ve ses parçalarını tarayıcınız doğrudan yayıncının CDN’inden indirir.** Multi TV sunucusu gerektiğinde yalnızca oynatma listelerini iletir.
 
 | İstek | İsteğin izlediği yol |
 | --- | --- |
-| NTV ana listesi ve kalite listesi (`.m3u8`) | Tarayıcı → Multi TV → NTV. Sunucu liste metnini alır ve alt liste bağlantılarını düzenleyerek tarayıcıya iletir. |
+| NTV ana listesi ve kalite listeleri (`.m3u8`) | HLS.js önce doğrudan yayıncıdan ister. Tarayıcı yanıtı okuyamazsa liste istekleri için Multi TV üzerinden tekrar dener. |
 | NTV ses ve görüntü parçaları (`.ts`) | Tarayıcı → yayıncının CDN’i. Multi TV sunucusu bu dosyaları indirmez, saklamaz veya tekrar göndermez. |
 | Diğer doğrudan M3U8 kanalları | Tarayıcı → yayın adresi. Sunucu tarayıcıya oynatıcıyı ve adresi verir. |
 
-NTV’nin oynatma listelerinde tarayıcının gerektirdiği çapraz kaynak erişim izni bulunmadığından [NTV kodu](app/ntv.php) bu listeleri [M3U8 yolundan](m3u8.php) sunar. Alt liste izleme boyunca yenilenir. Kalite değişikliği de yeni liste isteği oluşturabilir. İzleyici sayısıyla birlikte sunucunun liste trafiği ve PHP istek sayısı artar. Bu listeler oturuma özeldir ve paylaşılan önbelleğe girmez.
+Yayıncının CORS izni site adresine göre değişebilir. Örneğin `localhost` ve `127.0.0.1` farklı adreslerdir. Tarayıcı, CORS engelinde ve bazı ağ hatalarında HLS.js’e durum kodu olarak `0` bildirir. Bu durum ana listede veya bir kalite listesinde yaşanırsa oynatıcı bir kez [NTV liste hizmetine](app/ntv.php) geçer. HLS.js kullanılamadığında tarayıcının yerleşik oynatıcısı bu hizmeti baştan kullanır.
 
-İzleyici tarafında her açık kanal kendi yayın trafiğini tüketir. Sunucuyla izleyici aynı internet bağlantısını kullanıyorsa bu trafik ortak hattın kotasına yansır. Tarayıcıdaki **Ağ / Network** sekmesinde `m3u8.php?ntv=` isteklerinin uygulamaya, medya parçalarının yayıncının alan adına gittiğini kontrol edebilirsiniz.
+[Liste hizmeti](m3u8.php) yalnızca tanımlı NTV adreslerini kabul eder. Oturuma özel listeler paylaşılan önbelleğe girmez. Tarayıcının **Ağ / Network** sekmesindeki `m3u8.php?ntv=` istekleri bu hizmetin kullanıldığını gösterir. Kalite değişimleri ve düzenli liste yenilemeleri bu durumda sunucuya ek istek gönderir.
+
+Her açık kanal izleyicinin internet trafiğini artırır. Sunucu ve tarayıcı aynı internet bağlantısını kullanıyorsa yayınlar ortak hattın kotasına yansır.
 
 ### M3U8 yayın seçenekleri
 
