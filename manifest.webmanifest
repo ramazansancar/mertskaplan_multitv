@@ -100,7 +100,7 @@
 		},
 		{
 			"name": "4 kanal",
-			"url": "https://labs.ramazansancar.com.tr/multitv/?channel=4",
+			"url": "https://labs.ramazansancar.com.tr/multitv/?channelSize=4",
 			"icons": [
 				{
 					"src": "https://labs.ramazansancar.com.tr/multitv/assets/img/logo/multitv-72.png"
@@ -109,7 +109,7 @@
 		},
 		{
 			"name": "6 kanal",
-			"url": "https://labs.ramazansancar.com.tr/multitv/?channel=6",
+			"url": "https://labs.ramazansancar.com.tr/multitv/?channelSize=6",
 			"icons": [
 				{
 					"src": "https://labs.ramazansancar.com.tr/multitv/assets/img/logo/multitv-72.png"
@@ -118,7 +118,7 @@
 		},
 		{
 			"name": "9 kanal",
-			"url": "https://labs.ramazansancar.com.tr/multitv/?channel=9",
+			"url": "https://labs.ramazansancar.com.tr/multitv/?channelSize=9",
 			"icons": [
 				{
 					"src": "https://labs.ramazansancar.com.tr/multitv/assets/img/logo/multitv-72.png"
@@ -127,7 +127,7 @@
 		},
 		{
 			"name": "10 kanal",
-			"url": "https://labs.ramazansancar.com.tr/multitv/?channel=10",
+			"url": "https://labs.ramazansancar.com.tr/multitv/?channelSize=10",
 			"icons": [
 				{
 					"src": "https://labs.ramazansancar.com.tr/multitv/assets/img/logo/multitv-72.png"
@@ -136,7 +136,7 @@
 		},
 		{
 			"name": "13 kanal",
-			"url": "https://labs.ramazansancar.com.tr/multitv/?channel=13",
+			"url": "https://labs.ramazansancar.com.tr/multitv/?channelSize=13",
 			"icons": [
 				{
 					"src": "https://labs.ramazansancar.com.tr/multitv/assets/img/logo/multitv-72.png"
@@ -145,7 +145,7 @@
 		},
 		{
 			"name": "16 kanal",
-			"url": "https://labs.ramazansancar.com.tr/multitv/?channel=16",
+			"url": "https://labs.ramazansancar.com.tr/multitv/?channelSize=16",
 			"icons": [
 				{
 					"src": "https://labs.ramazansancar.com.tr/multitv/assets/img/logo/multitv-72.png"
@@ -154,7 +154,7 @@
 		},
 		{
 			"name": "18 kanal",
-			"url": "https://labs.ramazansancar.com.tr/multitv/?channel=18",
+			"url": "https://labs.ramazansancar.com.tr/multitv/?channelSize=18",
 			"icons": [
 				{
 					"src": "https://labs.ramazansancar.com.tr/multitv/assets/img/logo/multitv-72.png"
@@ -163,7 +163,7 @@
 		},
 		{
 			"name": "21 kanal",
-			"url": "https://labs.ramazansancar.com.tr/multitv/?channel=21",
+			"url": "https://labs.ramazansancar.com.tr/multitv/?channelSize=21",
 			"icons": [
 				{
 					"src": "https://labs.ramazansancar.com.tr/multitv/assets/img/logo/multitv-72.png"
@@ -172,7 +172,7 @@
 		},
 		{
 			"name": "25 kanal",
-			"url": "https://labs.ramazansancar.com.tr/multitv/?channel=25",
+			"url": "https://labs.ramazansancar.com.tr/multitv/?channelSize=25",
 			"icons": [
 				{
 					"src": "https://labs.ramazansancar.com.tr/multitv/assets/img/logo/multitv-72.png"
@@ -181,7 +181,7 @@
 		},
 		{
 			"name": "30 kanal",
-			"url": "https://labs.ramazansancar.com.tr/multitv/?channel=30",
+			"url": "https://labs.ramazansancar.com.tr/multitv/?channelSize=30",
 			"icons": [
 				{
 					"src": "https://labs.ramazansancar.com.tr/multitv/assets/img/logo/multitv-72.png"
@@ -190,7 +190,7 @@
 		},
 		{
 			"name": "40 kanal",
-			"url": "https://labs.ramazansancar.com.tr/multitv/?channel=40",
+			"url": "https://labs.ramazansancar.com.tr/multitv/?channelSize=40",
 			"icons": [
 				{
 					"src": "https://labs.ramazansancar.com.tr/multitv/assets/img/logo/multitv-72.png"
@@ -199,7 +199,7 @@
 		},
 		{
 			"name": "Tüm kanallar",
-			"url": "https://labs.ramazansancar.com.tr/multitv/?channel=500",
+			"url": "https://labs.ramazansancar.com.tr/multitv/?channelSize=500",
 			"icons": [
 				{
 					"src": "https://labs.ramazansancar.com.tr/multitv/assets/img/logo/multitv-72.png"
