@@ -91,6 +91,7 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
             const playlists = {
                 'master.m3u8': master,
                 'mixed.m3u8': mixed,
+                'live.m3u8': fs.readFileSync(path.join(dir, '144.m3u8'), 'utf8').replace('#EXT-X-ENDLIST', ''),
                 'en.m3u8': fs.readFileSync(path.join(dir, 'audio.m3u8')),
                 '360b.m3u8': fs.readFileSync(path.join(dir, '360.m3u8'))
             };
@@ -108,9 +109,12 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
         return route.fulfill({ status: 204 });
     });
 
-    await page.goto(base + 'm3u8?autoplay=0&streamUrl=' + encodeURIComponent(base + 'master.m3u8'));
+    await page.goto(base + 'm3u8?autoplay=0&channelName=Demo&streamUrl=' + encodeURIComponent(base + 'master.m3u8'));
     await page.waitForFunction(() => window.hls?.levels.length === 3);
     assert.equal(segments.length, 0);
+    assert.equal(await page.evaluate(() => video.controls), false);
+    assert.equal(await page.locator('#center-playback').isVisible(), true);
+    assert.equal(await page.locator('#go-live').isVisible(), false);
     await page.locator('summary').click();
     assert.equal(await page.locator('#quality option').count(), 5);
     await page.selectOption('#quality', 'level:0');
@@ -118,6 +122,26 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
     await page.mouse.click(200, 110);
     await page.waitForFunction(() => video.currentTime > 0.15 && video.videoHeight === 144);
     assert.ok(!segments.some(name => name.startsWith('360_')));
+    assert.equal(await page.locator('#resolution').innerText(), '144p');
+    assert.equal(await page.locator('#clock').isVisible(), true);
+    await page.locator('#mute-toggle').click();
+    await page.waitForFunction(() => !video.muted);
+    await page.waitForSelector('.channel-name .equalizer');
+    await page.locator('#volume').fill('30');
+    assert.equal(await page.evaluate(() => video.volume), 0.3);
+    await page.keyboard.press('m');
+    await page.waitForFunction(() => video.muted);
+    await page.waitForSelector('.channel-name .equalizer', { state: 'hidden' });
+    await page.locator('#play-toggle').click();
+    await page.waitForFunction(() => video.paused);
+    await page.locator('#seek').fill('500');
+    await page.waitForFunction(() => Math.abs(video.currentTime - video.duration / 2) < 0.1);
+    await page.locator('#center-playback').click();
+    await page.waitForFunction(() => !video.paused && !video.seeking);
+    await page.locator('#fullscreen-toggle').click();
+    await page.waitForFunction(() => document.fullscreenElement === document.body);
+    await page.keyboard.press('f');
+    await page.waitForFunction(() => !document.fullscreenElement);
     await page.mouse.click(200, 110);
     await page.waitForFunction(() => video.paused);
     await page.mouse.click(200, 110);
@@ -141,6 +165,8 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
     const start = segments.length;
     await page.waitForFunction(() => hls.url.endsWith('en.m3u8') && video.currentTime > 0 && video.videoHeight === 0);
     await page.locator('summary').click();
+    assert.equal(await page.locator('#audio-screen').isVisible(), true);
+    assert.equal(await page.locator('#pip-toggle').isVisible(), false);
     await page.locator('#unmute-audio').click();
     assert.equal(await page.evaluate(() => video.muted), false);
     await page.locator('summary').click();
@@ -150,6 +176,7 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
     await page.selectOption('#quality', 'level:0');
     await page.waitForFunction(() => video.videoHeight === 144 && hls.manualLevel === 0
         && hls.audioTrack === 0 && hls.subtitleTrack === 1 && !video.paused);
+    assert.equal(await page.locator('#audio-screen').isVisible(), false);
 
     // Some streams provide an audio-only variant instead of an alternate audio group.
     await page.goto(base + 'm3u8?autoplay=0&streamUrl=' + encodeURIComponent(base + 'mixed.m3u8'));
@@ -172,6 +199,29 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
     await page.waitForFunction(() => video.currentTime > 0 && !video.paused);
     await page.mouse.click(117, 66);
     await page.waitForFunction(() => video.paused);
+
+    // Live controls use the moving seekable range, not video.duration (Infinity).
+    await page.goto(base + 'm3u8?lang=tr&channelName=Demo&streamUrl=' + encodeURIComponent(base + 'live.m3u8'));
+    await page.waitForFunction(() => video.duration === Infinity && video.currentTime > 1 && video.seekable.length);
+    await page.mouse.move(100, 45);
+    await page.waitForSelector('#go-live');
+    assert.equal(await page.locator('#clock').isVisible(), false);
+    assert.equal(await page.locator('#go-live').innerText(), 'CANLI');
+    await page.locator('#seek').fill('200');
+    await page.waitForSelector('#go-live.behind');
+    await page.locator('#go-live').click();
+    await page.waitForFunction(() => video.currentTime >= hls.liveSyncPosition - 2);
+    await page.mouse.move(80, 50);
+    await page.waitForSelector('body.idle');
+    await page.mouse.move(100, 50);
+    await page.waitForSelector('body:not(.idle)');
+    for (const width of [235, 320, 390, 408, 800]) {
+        await page.setViewportSize({ width, height: Math.round(width * 9 / 16) });
+        assert.ok(await page.evaluate(() => {
+            const rect = document.getElementById('fullscreen-toggle').getBoundingClientRect();
+            return rect.right <= innerWidth && rect.bottom <= innerHeight;
+        }), 'Controls fit a ' + width + 'px tile');
+    }
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(base + 'index?channelSize=16&lang=tr');

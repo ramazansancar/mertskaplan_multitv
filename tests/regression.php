@@ -224,12 +224,19 @@ check(ntvPlaylistBody($media) === $media, 'Media stays on the CDN');
 check(ntvPlaylistBody('<html>Error</html>') === '', 'Reject invalid playlists');
 $stream = 'https://example.org/live.m3u8?sig=a%2Bb&n=2';
 foreach ([$stream, base64_encode($stream), base64_encode(rawurlencode($stream))] as $source) {
-    $player = renderPage('m3u8', ['streamUrl' => $source, 'autoplay' => '0']);
+    $player = renderPage('m3u8', ['streamUrl' => $source, 'autoplay' => '0', 'channelName' => 'A & "B"']);
     check(strpos($player, 'data-src="' . Security::html($stream) . '"') !== false, 'Preserve stream URL');
-    foreach (['quality', 'audio-track', 'subtitle-track'] as $control) {
+    check(strpos($player, 'title="A &amp; &quot;B&quot;"') !== false, 'HLS channel name escaping');
+    foreach (['quality', 'audio-track', 'subtitle-track', 'play-toggle', 'mute-toggle', 'seek',
+        'volume', 'go-live', 'pip-toggle', 'fullscreen-toggle'] as $control) {
         check(strpos($player, 'id="' . $control . '"') !== false, 'Missing stream selector ' . $control);
     }
     check(strpos($player, 'preload="none"') !== false, 'Disabled autoplay');
+}
+foreach (['tr', 'en', 'es', 'fr'] as $locale) {
+    $player = renderPage('m3u8', ['streamUrl' => $stream, 'lang' => $locale]);
+    check(strpos($player, 'lang="' . $locale . '"') !== false, 'HLS language ' . $locale);
+    check(!preg_match('/(?:aria-label|data-on|data-off)=""/', $player), 'HLS button labels ' . $locale);
 }
 
 $_SERVER['HTTP_ACCEPT_LANGUAGE'] = 'es-ES,es;q=0.9';
