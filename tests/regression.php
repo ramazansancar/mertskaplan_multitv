@@ -39,6 +39,8 @@ foreach (['get', 'detail', 'embed', 'player', 'm3u8', 'index'] as $script) {
 }
 // Both the temporary entry points and the project's language loader use the same class.
 file_put_contents($work . '/security.php', '<?php require_once ' . var_export($root . '/security.php', true) . ';');
+// Resolve language files in the original project, keeping only cache I/O isolated.
+file_put_contents($work . '/i18n.php', '<?php require ' . var_export($root . '/i18n.php', true) . ';');
 require $work . '/get.php';
 
 $calls = 0;
@@ -121,6 +123,26 @@ file_put_contents($path, '{');
 check(!getVideoId($id, false, $fetch)['cache'], 'Recover damaged cache');
 check(!getVideoId($id, true, $fetch)['cache'] && $calls === 4, 'Force refresh');
 
+// A per-request display name must never become another visitor's cache entry.
+$unnamed = ['channelId' => 'UC0000000000000000000003'];
+$alias = ['channelName' => 'İzmir & Haber'];
+$named = getVideoId($id + $alias, false, $fetch);
+check($named['data']['name'] === 'Demo', 'Prefer the source name');
+$response = '{"videoId":"mock0000002"}';
+$first = getVideoId($unnamed + $alias, false, $fetch);
+check(!$first['cache'] && $first['data']['name'] === $alias['channelName'], 'Cold channel name fallback');
+$second = getVideoId($unnamed + ['channelName' => 'Other'], false, $fetch);
+check($second['cache'] && $second['data']['name'] === 'Other', 'Warm channel name fallback');
+check(cachedVideo($unnamed)['data']['name'] === null, 'Do not cache caller labels');
+check(getVideoId($unnamed + ['channelName' => []])['data']['name'] === null, 'Validate fallback name');
+$namedDetail = json_decode(renderPage('detail', $unnamed + $alias), true);
+check($namedDetail['data']['name'] === $alias['channelName'], 'Detail name fallback');
+$namedEmbed = renderPage('embed', $unnamed + ['channelName' => 'İzmir <TV>']);
+check(strpos($namedEmbed, 'var detail = ') !== false && strpos($namedEmbed, 'İzmir <TV>') === false, 'Escaped embed details');
+$response = false;
+$missing = getVideoId($unnamed + $alias, true, $fetch);
+check($missing['status'] === 'error' && $missing['data']['name'] === $alias['channelName'], 'Name on lookup error');
+
 foreach (['offline' => 60, 'unavailable' => 15] as $case => $ttl) {
     $response = $case === 'offline' ? '<html>No broadcast</html>' : false;
     $channel = ['username' => $case];
@@ -144,9 +166,12 @@ check(strpos($embed, 'title="A &amp; &quot;B&quot;"') !== false, 'Channel name e
 
 check(renderPage('m3u8', ['streamUrl' => 'invalid']) === 'Invalid stream URL', 'Invalid HLS URL');
 $stream = 'https://example.org/live.m3u8?sig=a%2Bb&n=2';
-foreach ([$stream, base64_encode($stream)] as $source) {
+foreach ([$stream, base64_encode($stream), base64_encode(rawurlencode($stream))] as $source) {
     $player = renderPage('m3u8', ['streamUrl' => $source, 'autoplay' => '0']);
     check(strpos($player, 'data-src="' . Security::html($stream) . '"') !== false, 'Preserve stream URL');
+    foreach (['quality', 'audio-track', 'subtitle-track'] as $control) {
+        check(strpos($player, 'id="' . $control . '"') !== false, 'Missing stream selector ' . $control);
+    }
     check(strpos($player, 'preload="none"') !== false, 'Disabled autoplay');
 }
 
@@ -161,8 +186,6 @@ $_GET = ['lang' => 'unknown'];
 require $root . '/i18n.php';
 check($lang === 'tr', 'Language fallback');
 
-// Resolve language files in the original project, keeping only cache I/O isolated.
-file_put_contents($work . '/i18n.php', '<?php require ' . var_export($root . '/i18n.php', true) . ';');
 $page = renderPage('index', [
     'lang' => 'fr', 'channel' => '4',
     'cn' => ['Demo', 'Cold', 'Handle', 'HLS', 'Hidden'],
@@ -173,6 +196,7 @@ check(substr_count($page, '<iframe ') === 4, 'Legacy channel count');
 check(substr_count($page, 'src="embed?') === 2, 'Only cold YouTube lookups use embed');
 check(strpos($page, 'youtube-nocookie.com/embed/mock0000001') !== false, 'Direct warm playback');
 check(strpos($page, 'm3u8?streamUrl=' . urlencode($stream)) !== false, 'HLS channel');
+check(strpos($page, 'class="channel-columns"') !== false && strpos($page, 'Identifiant') !== false, 'Channel editor headings');
 check(strpos($page, 'jquery') === false, 'Lightweight settings');
 $manifest = json_decode(file_get_contents($root . '/manifest.webmanifest'), true);
 check(!empty($manifest['shortcuts']), 'PWA shortcuts');

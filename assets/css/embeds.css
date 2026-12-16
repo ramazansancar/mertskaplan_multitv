@@ -77,3 +77,95 @@ body.player {
 @media (prefers-reduced-motion: reduce) {
   .cache-bullet { animation: none; }
 }
+
+.hls-player {
+  background: #000;
+  color: #fff;
+  font: 13px system-ui, sans-serif;
+}
+.hls-player .channel-name {
+  max-width: calc(100% - 76px);
+  overflow-wrap: anywhere;
+}
+#unmute-audio {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  border: 1px solid #ffffff60;
+  border-radius: 6px;
+  background: #272e38;
+  color: white;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+#playback-options {
+  position: absolute;
+  inset: 5px auto auto 5px;
+  z-index: 2;
+}
+#playback-options summary {
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, .72);
+}
+#playback-options summary::-webkit-details-marker { display: none; }
+.playback-fields {
+  box-sizing: border-box;
+  width: min(285px, 100vw - 10px);
+  max-height: calc(100vh - 46px);
+  margin-top: 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #ffffff40;
+  border-radius: 8px;
+  background: #12151af5;
+  color-scheme: dark;
+  padding: 0 10px 10px;
+}
+.playback-fields label:not([hidden]) {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  color: #d7dbe0;
+}
+.playback-fields select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: #fff;
+  background: #272e38;
+  border: 1px solid #596270;
+  border-radius: 4px;
+  padding: 5px;
+}
+#playback-error {
+  position: absolute;
+  top: 40%;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Compact browser controls can intercept clicks in the centre of a small tile. */
+#center-playback { display: none; }
+@media (max-height: 190px) {
+  #center-playback {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(45vw, 100px);
+    height: min(32vh, 46px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+}
