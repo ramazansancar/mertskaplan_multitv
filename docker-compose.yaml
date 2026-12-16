@@ -1,5 +1,6 @@
 services:
   multitv:
+    image: ${MULTITV_IMAGE:-ghcr.io/ramazansancar/mertskaplan_multitv:latest}
     build: .
     restart: unless-stopped
     ports:
