@@ -12,19 +12,23 @@
 
 ### Listeden kanal seçme
 
-Sağ kenardaki **Kanal listesi** düğmesini veya **Ayarlar → Listeyi aç** seçeneğini kullanın. Liste, dört kategorideki yayın adresi tanımlı kanalları ve bağlantıdaki özel kanallarınızı gösterir. Listede gezinmek yeni yayın başlatmaz. Bir kanalın yanındaki sayı, açık olduğu ekranı gösterir.
+Sağ kenardaki **Kanal listesi** düğmesini veya **Ayarlar → Listeyi aç** seçeneğini kullanın. **Ekranda** grubunda açık yayınları ekran numarasına göre görürsünüz. **Diğer kanallar** grubunda kalan yayınlar ve varsa özel kanallarınız bulunur. Listede gezinmek yeni yayın başlatmaz.
 
-- **Fareyle** kanalı numaralı ekrana sürükleyin. Açık iki yayının yerini değiştirmek için ekranlardan birini diğerine sürükleyin.
-- **Telefonda** önce listedeki kanala, sonra hedef ekrana dokunun. Satırın solundaki noktalardan da sürükleyebilirsiniz.
+- **Fareyle** bir kanalı numaralı ekrana veya **Ekranda** grubundaki bir satıra sürükleyin. İki açık kanalı birbiri üzerine bırakarak yayınları kesmeden yerlerini değiştirebilirsiniz.
+- **Telefonda** açık kanalları yatay kaydırın. Önce istediğiniz kanala, ardından hedef kanala veya ekrana dokunun. Satırın solundaki noktalardan da sürükleyebilirsiniz.
 - **Klavyeyle** kanalı seçmek için Enter’a basın. Tab ile hedef ekrana geçip Enter’a basın. Esc seçimi iptal eder veya listeyi kapatır.
 
-Aramayı kategori filtresiyle birlikte kullanabilirsiniz. Düzen hemen geçerli olur ve sayfanın bağlantısına kaydedilir. **Bitti** ile listeyi kapatın. Yayın adreslerini elle değiştirmek için dişli düğmesini kullanabilirsiniz.
+Aramayı kategori filtresiyle birlikte kullanabilirsiniz. Hızlı listede yaptığınız değişiklikler hemen geçerli olur ve sayfanın bağlantısına kaydedilir. **Bitti** ile listeyi kapatın. Yayın adreslerini elle değiştirmek için dişli düğmesini kullanabilirsiniz.
 
 ### Kanal sayısı ve özel yayın adresleri
 
 1. Sağdaki dişli düğmesinden **Haber**, **Politikacı**, **Partiler** veya **Belediye** listesini seçin. Hazır seçenekler 4, 9, 16, 25, 30, 40 ve tüm kanallardır. `channelSize` parametresi 1 ile 500 arasında değer alır.
 2. **Kanalları değiştir** bölümüne kanal adını ve YouTube kullanıcı adını veya kanal kimliğini girin. M3U8 kullanıyorsanız iki YouTube alanını boş bırakın. Geçerli YouTube kimliği önceliklidir.
-3. Satırın solundan sürükleyin veya sıralama düğmesine odaklanıp yukarı ve aşağı oklarını kullanın. **Ayarları kaydet** seçimi adres çubuğuna yazar. Aynı düzeni yeniden açmak için bağlantıyı yer imlerine ekleyebilirsiniz. Özel yayın adresleri de bağlantıya girer. Gizli erişim bilgileri içeren bağlantıları paylaşmayın.
+3. **Yeni kanal ekle** ile satır ekleyin. Satırı kaldırmak için sağdaki çöp kutusuna basın. Tamamen boş satırlar kaydedilmez. Her kanalın adı farklı olmalıdır.
+4. Satırın solundan sürükleyin veya sıralama düğmesine odaklanıp yukarı ve aşağı oklarını kullanın. Ekran sayısını azaltınca özel listenin kalanı **Ekran dışında** başlığının altında saklanır. Bir kanalı göstermek için yukarı taşıyın.
+5. Yayın türü, kanal sayısı, otomatik oynatma ve satır düzenlemeleri **Ayarları kaydet** ile uygulanır. Kaydetmeden kapatırsanız ekran düzeni korunur. Kaydederken sayfa yenilenmez. Kaynağı ve adı aynı kalan yayınlar oynamaya devam eder. Otomatik oynatma tercihini değiştirirseniz oynatıcılar yeni tercihle açılır.
+
+Aynı düzeni yeniden açmak için bağlantıyı yer imlerine ekleyebilirsiniz. Özel yayın adresleri de bağlantıya girer. Gizli erişim bilgileri içeren bağlantıları paylaşmayın.
 
 Kaynaklar [kanal listelerinde](app/channels/) tanımlanır. [Siyasi partiler ve kuruluş tarihleri](Partiler.MD) ayrı bir başvuru listesidir. Yayınların erişilebilirliği ve gömülü oynatma izinleri yayıncıya bağlıdır.
 
