@@ -80,7 +80,7 @@
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/embeds.css?v=2">
     <link rel="stylesheet" href="assets/css/settings.css?v=2">
-    <link rel="stylesheet" href="assets/css/channel-picker.css?v=2">
+    <link rel="stylesheet" href="assets/css/channel-picker.css?v=3">
     <script defer src="assets/js/bootstrap.bundle-5.2.3.min.js"></script>
     <script defer src="assets/js/channel-picker.js?v=2"></script>
     <script defer src="assets/js/multitv.js?v=5"></script>
@@ -96,17 +96,6 @@
         }
         .msk-aspectRatio {
             aspect-ratio: 16/9;
-        }
-        @keyframes settings-pulse {
-            from { background-color: #16504c; }
-            to { background-color: #212529; }
-        }
-        .msk-optionsButton {
-            z-index: 3;
-            animation: settings-pulse 1.2s ease-in-out 2 alternate;
-        }
-        .msk-optionsButton:hover span {
-            display: inline !important;
         }
         .form-control:focus, .btn-close:focus {
             outline: none;
@@ -130,9 +119,6 @@
         }
         iframe {
             background: transparent;
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .msk-optionsButton { animation: none; }
         }
     </style>
 </head>

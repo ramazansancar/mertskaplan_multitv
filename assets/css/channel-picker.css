@@ -2,14 +2,14 @@ body {
   --picker-width: clamp(19rem, 24vw, 23rem);
   --picker-accent: #53e5d0;
 }
-#picker-toggle {
+#picker-toggle { top: calc(50% - 46px); }
+.msk-optionsButton { top: calc(50% + 4px); }
+.side-toggle {
   position: fixed;
   right: 0;
-  top: calc(50% - 65px);
   z-index: 3;
   display: flex;
   align-items: center;
-  gap: .5rem;
   min-height: 42px;
   padding: 0 .65rem;
   border: 1px solid #ffffff20;
@@ -19,7 +19,26 @@ body {
   background: #10161ef5;
   font: 600 .88rem system-ui;
 }
-#picker-toggle:not(:hover, :focus-visible) span { display: none; }
+.side-toggle span {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+}
+.side-toggle:is(:hover, :focus-visible) {
+  background: #153a38;
+  border-color: #53e5d066;
+}
+.side-toggle:is(:hover, :focus-visible) span {
+  max-width: 14em;
+  margin-left: .5rem;
+  opacity: 1;
+}
+.side-toggle:focus-visible { outline: 2px solid var(--picker-accent); outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .side-toggle { transition: background-color .18s, border-color .18s; }
+  .side-toggle span { transition: max-width .22s ease-out, margin-left .18s, opacity .18s; }
+}
 .editor-title { display: flex; align-items: center; gap: .75rem; }
 #open-picker {
   border: 1px solid #53e5d040;
@@ -217,7 +236,7 @@ body {
   box-shadow: 0 5px 18px #0006;
 }
 
-.screen-target, .add-screen, .picker-open :is(#picker-toggle, .msk-optionsButton, .footer) { display: none; }
+.screen-target, .add-screen, .picker-open :is(.side-toggle, .footer) { display: none; }
 .picker-open { overflow: hidden; }
 .picker-open .msk-container {
   position: fixed;

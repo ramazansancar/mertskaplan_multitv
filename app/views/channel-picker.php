@@ -1,4 +1,4 @@
-<button id="picker-toggle" type="button" aria-expanded="false" aria-controls="channel-picker"
+<button id="picker-toggle" class="side-toggle" type="button" aria-expanded="false" aria-controls="channel-picker"
         aria-label="<?=$i18n['channel-list']?>" title="<?=$i18n['channel-list']?>">
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>

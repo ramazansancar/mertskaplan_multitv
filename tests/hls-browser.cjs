@@ -235,6 +235,14 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
     }
     assert.equal(channels['Halk Televizyonu'].username, 'halktelevizyonucom');
     assert.equal(channels['Haber Global'].username, 'haberglobal');
+    const toggles = await page.locator('.side-toggle').evaluateAll(buttons => buttons.map(button => {
+        const { width, height, top, right } = button.getBoundingClientRect();
+        const { color, backgroundColor, borderRadius } = getComputedStyle(button);
+        return { width, height, top, right, color, backgroundColor, borderRadius };
+    }));
+    const [{ top: listTop, ...listStyle }, { top: settingsTop, ...settingsStyle }] = toggles;
+    assert.deepEqual(settingsStyle, listStyle);
+    assert.ok(settingsTop >= listTop + listStyle.height);
     await page.locator('.msk-optionsButton').click();
     await page.waitForSelector('#sortable .reorder');
     assert.equal(await page.locator('.channel-columns span').count(), 5);
