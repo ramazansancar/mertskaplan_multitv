@@ -270,5 +270,65 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
         return [data.getAll('cn[]')[15], data.getAll('su[]')[15], data.getAll('su[]')[0]];
     });
     assert.deepEqual(form, ['Test stream', base + 'live.m3u8', channels.NTV.m3u8]);
+    // Catalog selection must not start hidden channels or reload other players.
+    await page.goto(base + 'index?channelSize=4&lang=tr&autoplay=0');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const grid = page.locator('#screen-grid');
+    const target = index => grid.locator('.screen-target[data-index="' + index + '"]');
+    const firstFrame = await grid.locator('iframe[title="NTV"]').elementHandle();
+    const search = page.locator('#picker-search');
+    const entries = page.locator('.picker-entry:visible');
+    assert.equal(await entries.count(), 0);
+    await page.locator('#picker-toggle').click();
+    assert.equal(await grid.locator('iframe').count(), 4);
+    assert.ok(await entries.count() > 52);
+    await search.fill('not-a-channel');
+    assert.equal(await page.locator('#picker-empty').isVisible(), true);
+    await search.fill('fatih altayli');
+    assert.equal(await entries.count(), 1);
+    await entries.first().dragTo(target(1), { steps: 10 });
+    assert.equal(await target(1).textContent(), 'Fatih Altaylı');
+    assert.equal(await page.locator('#picker-selection').isVisible(), false);
+    const embed = await grid.locator('iframe[title="Fatih Altaylı"]').getAttribute('src');
+    assert.match(embed, /^embed\?/);
+    assert.equal(new URL(embed, base).searchParams.get('autoplay'), '0');
+    await target(0).dragTo(target(1), { steps: 12 });
+    assert.equal(await target(1).textContent(), 'NTV');
+    assert.ok(await firstFrame.evaluate(frame => frame.isConnected));
+    await page.locator('#picker-done').click();
+    await page.reload();
+    assert.deepEqual(await page.evaluate(() => Object.keys(window.channelList)),
+        ['Fatih Altaylı', 'NTV', 'TRT Haber', 'A Haber']);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('.msk-optionsButton').click();
+    await page.locator('#open-picker').click();
+    await page.waitForSelector('#channel-picker');
+    await page.locator('#picker-category').selectOption('belediye');
+    assert.equal(await entries.first().textContent(), 'Ankara Büyükşehir Belediyesi');
+    await entries.first().click();
+    await target(0).click();
+    assert.equal(await target(0).textContent(), 'Ankara Büyükşehir Belediyesi');
+    await page.locator('#picker-category').selectOption('haber');
+    await search.fill('Halk TV');
+    await entries.first().press('Enter');
+    await target(3).press('Enter');
+    const hlsUrl = await grid.locator('iframe[title="Halk TV"]').getAttribute('src');
+    assert.equal(new URL(hlsUrl, base).searchParams.get('streamUrl'), channels['Halk TV'].m3u8);
+    assert.equal(await page.locator('#sortable [name="su[]"]').nth(3).inputValue(), channels['Halk TV'].m3u8);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#channel-picker').isVisible(), false);
+    assert.equal(await grid.locator('.screen-target:visible').count(), 0);
+    await page.locator('.msk-optionsButton').click();
+    const larger = await page.locator('.settings-choices a').filter({ hasText: /^9$/ }).getAttribute('href');
+    assert.equal(new URL(larger, base).searchParams.getAll('cn[]')[0], 'Ankara Büyükşehir Belediyesi');
+
+    // A short custom list can fill unused slots up to its chosen screen count.
+    await page.goto(base + 'index?channelSize=4&lang=tr&cn[]=Demo&cu[]=demo');
+    await page.locator('#picker-toggle').click();
+    await search.fill('NTV');
+    await entries.first().click();
+    await grid.locator('.add-screen .screen-target').click();
+    assert.deepEqual(await page.evaluate(() => Object.keys(window.channelList)), ['Demo', 'NTV']);
     assert.deepEqual(errors, []);
 });

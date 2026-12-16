@@ -35,6 +35,7 @@ jobs:
         run: |
           php -n tests/regression.php
           node --check assets/js/multitv.js
+          node --check assets/js/channel-picker.js
           node --check assets/js/hls-player.js
           node --check assets/js/hls-controls.js
 

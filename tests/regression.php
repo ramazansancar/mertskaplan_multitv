@@ -268,6 +268,16 @@ check(substr_count($page, 'src="embed?') === 2, 'Only cold YouTube lookups use e
 check(strpos($page, 'youtube-nocookie.com/embed/mock0000001') !== false, 'Direct warm playback');
 check(strpos($page, 'm3u8?streamUrl=' . urlencode($stream)) !== false, 'HLS channel');
 check(strpos($page, 'class="channel-columns"') !== false && strpos($page, 'Identifiant') !== false, 'Channel editor headings');
+check(preg_match('~id="channel-catalog">([^<]+)</script>~', $page, $matches), 'Channel catalog');
+$catalog = json_decode($matches[1], true);
+check(isset($catalog['haber']['NTV']['m3u8'], $catalog['haber']['Fatih Altaylı']['channelId'],
+    $catalog['belediye']['Ankara Büyükşehir Belediyesi'], $catalog['custom']['Hidden']), 'All sources available for selection');
+check(count($catalog['partiler']) > 0 && count($catalog['politikaci']) > 0, 'All categories');
+foreach ($catalog as $group) {
+    foreach ($group as $channel) {
+        check(!empty($channel['m3u8']) || Security::videoSource($channel)[1] !== '', 'Usable catalog source');
+    }
+}
 check(strpos($page, 'jquery') === false, 'Lightweight settings');
 $manifest = json_decode(file_get_contents($root . '/manifest.webmanifest'), true);
 check(!empty($manifest['shortcuts']), 'PWA shortcuts');
