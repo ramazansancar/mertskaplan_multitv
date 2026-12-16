@@ -1,4 +1,11 @@
+// Keep the original name-to-channel map available before the settings panel opens.
+var channelList;
+
 (() => {
+    const data = document.getElementById('channel-data');
+    const channels = JSON.parse(data.textContent);
+    channelList = Object.fromEntries(channels.map(({ name, ...channel }) => [name, channel]));
+
     // Native iframe lazy loading can still prefetch several screens of video.
     const pending = document.querySelectorAll('.deferred-player');
     const observer = 'IntersectionObserver' in window && new IntersectionObserver(entries => {
@@ -45,9 +52,8 @@
             link.search = params.toString();
         }
 
-        const data = document.getElementById('channel-data');
         const rows = document.createDocumentFragment();
-        for (const channel of JSON.parse(data.textContent)) {
+        for (const channel of channels) {
             rows.appendChild(channelRow(channel));
         }
         list.appendChild(rows);

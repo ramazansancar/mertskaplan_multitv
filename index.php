@@ -9,7 +9,7 @@
     $footer = "";
 
     require_once __DIR__ . '/security.php';
-    require_once __DIR__ . '/i18n.php';
+    require __DIR__ . '/i18n.php';
     require_once __DIR__ . '/player.php';
 
     function m3u8_cors($stream_url, $headers = array()) {
@@ -347,7 +347,7 @@
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/embeds.css?v=2">
     <script defer src="assets/js/bootstrap.bundle-5.2.3.min.js"></script>
-    <script defer src="assets/js/multitv.js"></script>
+    <script defer src="assets/js/multitv.js?v=2"></script>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="assets/img/logo/multitv-192.png">
@@ -399,6 +399,21 @@
         iframe {
             background: transparent;
         }
+        .channel-columns, #sortable > .input-group {
+            display: grid;
+            grid-template-columns: 1fr 2rem 1fr 1fr 1fr;
+            align-items: stretch;
+        }
+        .channel-columns {
+            margin-top: .65rem;
+            font-size: .78rem;
+            font-weight: 600;
+            color: #dee2e6;
+            text-align: center;
+            align-items: end;
+            overflow-wrap: anywhere;
+        }
+        #sortable .form-control { width: 100%; min-width: 0; padding-inline: .35rem; }
         .reorder { cursor: grab; touch-action: none; }
         .dragging { opacity: 0.65; }
         @media (prefers-reduced-motion: reduce) {
@@ -417,7 +432,7 @@
             $options = ['channelName' => $name, 'autoplay' => $autoplay, 'mute' => $mute];
             $cached = null;
             if (!empty($channel['m3u8'])) {
-                $src = 'm3u8?' . http_build_query(['streamUrl' => $channel['m3u8']] + $options, '', '&');
+                $src = 'm3u8?' . http_build_query(['streamUrl' => $channel['m3u8'], 'lang' => $lang] + $options, '', '&');
             } else {
                 $source = Security::videoSource($channel);
                 $cached = $source[1] !== '' ? cachedVideoAtPath(videoCachePath($source)) : null;
@@ -498,6 +513,13 @@
                         <input aria-label="YouTube ID" placeholder="YouTube ID" name="ci[]" class="form-control rounded-0">
                     </div>
                 </template>
+                <div class="channel-columns" aria-hidden="true">
+                    <span><?=$i18n['column-name']?></span>
+                    <span></span>
+                    <span><?=$i18n['column-stream']?></span>
+                    <span><?=$i18n['column-handle']?></span>
+                    <span><?=$i18n['column-id']?></span>
+                </div>
                 <div id="sortable"></div>
                 <button type="button" id="add" class="btn btn-outline-light w-100 rounded-0 mt-2 mb-3"><?=$i18n['add-new-channel']?></button>
                 <button type="submit" class="btn btn-outline-light w-100 rounded-0 mt-2 mb-5"><?php echo $i18n['save-settings']; ?></button>
