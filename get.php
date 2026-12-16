@@ -1,5 +1,4 @@
 <?php
-
 /*
     Name: Multi TV - Get Stream Video ID
     Version: 1.0.0
@@ -8,111 +7,143 @@
     Source: https://github.com/ramazansancar/mertskaplan_multitv
 */
 
-function getVideoId($channelInfo, $clearCache = false) {
-  $channelInfo['channelId'] = isset($channelInfo['channelId']) ? $channelInfo['channelId'] : null;
-  $channelInfo['username'] = isset($channelInfo['username']) ? $channelInfo['username'] : null;
-
-  if (empty($channelInfo['channelId']) && empty($channelInfo['username'])) {
-    return json_encode([
-      "status" => "error",
-      "message" => "channelId or username is not defined",
-      "data" => [
-        "channelId" => null,
-        "username" => null,
-        "videoId" => null
-      ]
-    ]);
-  }
-
-  if(!empty($channelInfo['channelId'])) {
-    $cacheFile = './cache/' . md5(json_encode($channelInfo['channelId'])) . '.json';
-  } elseif (!empty($channelInfo['username'])) {
-    $cacheFile = './cache/' . md5(json_encode($channelInfo['username'])) . '.json';
-  } else {
-    $cacheFile = './cache/' . md5(json_encode($channelInfo)) . '.json';
-  }
-  $cacheTime = 1 * 60 * 60; // 1 saat (saniye cinsinden)
-
-  if (!$clearCache && file_exists($cacheFile)) {
-    $cachedData = json_decode(file_get_contents($cacheFile), true);
-    if (isset($cachedData['lastUpdate']) && (time() - $cachedData['lastUpdate'] < $cacheTime)) {
-      $cachedData['cache'] = true;
-      return $cachedData;
+function videoSource($channel) {
+    if (!empty($channel['channelId']) && is_string($channel['channelId'])) {
+        return ['channel/', trim($channel['channelId'])];
     }
-  }
-
-  if (!empty($channelInfo['channelId'])) {
-    $url = 'https://www.youtube.com/channel/'.$channelInfo['channelId'].'/live';
-  } else if (!empty($channelInfo['username'])) {
-    $url = 'https://www.youtube.com/@'.$channelInfo['username'].'/live';
-  } else {
-    return json_encode([
-      "status" => "error",
-      "message" => "channelId or username is not defined",
-      "data" => [
-        "channelId" => null,
-        "username" => null,
-        "videoId" => null
-      ]
-    ]);
-  }
-
-  $ch = curl_init();
-  curl_setopt($ch, CURLOPT_URL, $url);
-  curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-  curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-  curl_setopt($ch, CURLOPT_FOLLOWLOCATION, 1);
-  curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
-  $html = curl_exec($ch);
-  curl_close($ch);
-
-  preg_match('/\"videoId\":\"(.+?)\"/', $html, $videoIdMatches);
-  preg_match('/\"channelName\":\"(.+?)\"/', $html, $channelNameMatches);
-  preg_match_all('/\"canonicalBaseUrl\":\"(.+?)\"/', $html, $channelUsernameMatches);
-  preg_match('/\"channelId\":\"(.+?)\"/', $html, $channelIdMatches);
-
-  $channelName = !empty($channelNameMatches[1]) ? $channelNameMatches[1] : (isset($channelInfo['channelName']) ? $channelInfo['channelName'] : null);
-  $channelId = @$channelIdMatches[1];
-  $channelUsername = @str_replace('/@','',$channelUsernameMatches[1][1]);
-  $videoId = @$videoIdMatches[1];
-
-  if (!isset($videoId)) {
-    $result = [
-      "status" => "error",
-      "message" => "videoId not found",
-      "data" => [
-        "name" => $channelName,
-        "channelId" => $channelId,
-        "username" => $channelUsername,
-        "videoId" => null
-      ]
-    ];
-  } else {
-    $result = [
-      "status" => "success",
-      "message" => "videoId found",
-      "data" => [
-        "name" => $channelName,
-        "channelId" => $channelId,
-        "username" => $channelUsername,
-        "videoId" => $videoId
-      ],
-      "cache" => false,
-      "lastUpdate" => time()
-    ];
-  }
-
-  if (!file_exists('./cache')) {
-    mkdir('./cache', 0777, true);
-  }
-  file_put_contents($cacheFile, json_encode($result));
-
-  return $result;
+    if (!empty($channel['username']) && is_string($channel['username'])) {
+        return ['@', ltrim(trim($channel['username']), '@')];
+    }
+    return ['', ''];
 }
 
-// Örnek kullanım (cache temizleme parametresi ile)
-// $result = getVideoId(['channelId' => 'UC_x5XG1OV2P6uZZ5FSM9Ttw'], true); // cache yi temizler
-// $result = getVideoId(['channelId' => 'UC_x5XG1OV2P6uZZ5FSM9Ttw']); // cache varsa onu getirir.
-// echo json_encode($result, JSON_PRETTY_PRINT);
+function videoCachePath($source) {
+    // Keep existing ID cache files. Handles have their own namespace.
+    $key = $source[0] === '@' ? '@' . $source[1] : $source[1];
+    return __DIR__ . '/cache/' . md5(json_encode($key)) . '.json';
+}
 
-?>
+function readVideoCache($file) {
+    rewind($file);
+    $entry = json_decode(stream_get_contents($file), true);
+    if (!isset($entry['lastUpdate'], $entry['status'], $entry['message'], $entry['data'])
+        || !is_int($entry['lastUpdate']) || !is_array($entry['data'])
+        || !array_key_exists('videoId', $entry['data'])
+        || !array_key_exists('name', $entry['data'])) {
+        return null;
+    }
+    if ($entry['status'] === 'success') {
+        if (empty($entry['data']['videoId']) || !is_string($entry['data']['videoId'])) {
+            return null;
+        }
+        $ttl = 3600;
+    } elseif ($entry['status'] === 'error') {
+        $ttl = $entry['message'] === 'videoId not found' ? 60 : 15;
+    } else {
+        return null;
+    }
+    $age = time() - $entry['lastUpdate'];
+    if ($age < 0 || $age >= $ttl) {
+        return null;
+    }
+    $entry['cache'] = true;
+    return $entry;
+}
+
+// Rendering the grid must never wait for a refresh or a network request.
+function cachedVideo($channel) {
+    $source = videoSource($channel);
+    if ($source[1] === '') {
+        return null;
+    }
+    $file = @fopen(videoCachePath($source), 'rb');
+    if (!$file) {
+        return null;
+    }
+    $entry = flock($file, LOCK_SH | LOCK_NB) ? readVideoCache($file) : null;
+    fclose($file);
+    return $entry;
+}
+
+function fetchYouTubePage($url) {
+    if (!function_exists('curl_init')) {
+        return false;
+    }
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 3,
+        CURLOPT_CONNECTTIMEOUT => 3,
+        CURLOPT_TIMEOUT => 8,
+        CURLOPT_ENCODING => '',
+        CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    ]);
+    $html = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return $status === 200 ? $html : false;
+}
+
+function videoResult($html, $error = 'source unavailable') {
+    $data = ['name' => null, 'channelId' => null, 'username' => null, 'videoId' => null];
+    if (is_string($html) && $html !== '') {
+        $error = 'videoId not found';
+        foreach (['videoId' => 'videoId', 'name' => 'channelName', 'channelId' => 'channelId'] as $key => $field) {
+            if (preg_match('/"' . $field . '":"([^"]+)"/', $html, $match)) {
+                $data[$key] = $match[1];
+            }
+        }
+        // Prefer the second canonical URL as before, without collecting every link.
+        $pattern = '/"canonicalBaseUrl":"([^"]+)"/';
+        if (preg_match($pattern, $html, $first, PREG_OFFSET_CAPTURE)) {
+            $offset = $first[0][1] + strlen($first[0][0]);
+            $name = preg_match($pattern, $html, $next, 0, $offset) ? $next[1] : $first[1][0];
+            $data['username'] = preg_replace('~^/@~', '', $name);
+        }
+    }
+    return [
+        'status' => $data['videoId'] ? 'success' : 'error',
+        'message' => $data['videoId'] ? 'videoId found' : $error,
+        'data' => $data,
+        'cache' => false,
+        'lastUpdate' => time(),
+    ];
+}
+
+function getVideoId($channelInfo, $clearCache = false, $fetch = 'fetchYouTubePage') {
+    $source = videoSource($channelInfo);
+    if ($source[1] === '') {
+        return videoResult(false, 'channelId or username is not defined');
+    }
+    if (!$clearCache && ($hit = cachedVideo($channelInfo))) {
+        return $hit;
+    }
+
+    $path = videoCachePath($source);
+    if (!is_dir(dirname($path))) {
+        @mkdir(dirname($path), 0755, true);
+    }
+    $file = @fopen($path, 'c+b');
+    $locked = $file && flock($file, LOCK_EX);
+    // A concurrent request may already have refreshed this channel while we waited.
+    if ($locked && !$clearCache && ($hit = readVideoCache($file))) {
+        fclose($file);
+        return $hit;
+    }
+
+    $url = 'https://www.youtube.com/' . $source[0] . rawurlencode($source[1]) . '/live';
+    $result = videoResult($fetch($url));
+    if ($locked) {
+        $json = json_encode($result);
+        if ($json !== false && ftruncate($file, 0)) {
+            rewind($file);
+            fwrite($file, $json);
+            fflush($file);
+        }
+    }
+    if ($file) {
+        fclose($file);
+    }
+    return $result;
+}
