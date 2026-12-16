@@ -9,9 +9,22 @@
 
 require_once __DIR__ . '/security.php';
 
+const HALK_TELEVIZYONU_ID = 'UC5avms4sytWlJ5HEpMLNXWg';
+const HALK_TELEVIZYONU_HANDLE = 'halktelevizyonucom';
+
+function usesProgramList($source) {
+    return $source[0] === '@'
+        ? strcasecmp($source[1], HALK_TELEVIZYONU_HANDLE) === 0
+        : $source[1] === HALK_TELEVIZYONU_ID;
+}
+
 function videoCachePath($source) {
     // Keep existing ID cache files. Handles have their own namespace.
     $key = $source[0] === '@' ? '@' . $source[1] : $source[1];
+    if (usesProgramList($source)) {
+        // The old /live cache can contain a scheduled event instead of a program.
+        $key = 'streams:' . HALK_TELEVIZYONU_ID;
+    }
     return __DIR__ . '/cache/' . md5(json_encode($key)) . '.json';
 }
 
@@ -29,7 +42,7 @@ function readVideoCache($file) {
         if (Security::videoId($entry['data']['videoId']) === null) {
             return null;
         }
-        $ttl = 3600;
+        $ttl = isset($entry['data']['isLive']) ? 120 : 3600;
     } elseif ($entry['status'] === 'error') {
         $ttl = $entry['message'] === 'videoId not found' ? 60 : 15;
     } else {
@@ -97,6 +110,10 @@ function videoResult($html, $error = 'source unavailable') {
             $data['username'] = preg_replace('~^/@~', '', $name);
         }
     }
+    return videoResponse($data, $error);
+}
+
+function videoResponse($data, $error = 'videoId not found') {
     return [
         'status' => $data['videoId'] ? 'success' : 'error',
         'message' => $data['videoId'] ? 'videoId found' : $error,
@@ -104,6 +121,100 @@ function videoResult($html, $error = 'source unavailable') {
         'cache' => false,
         'lastUpdate' => time(),
     ];
+}
+
+// Only inspect the selected Streams tab. Other parts of the page can contain
+// recommendations, navigation targets and scheduled events.
+function programListItems($html) {
+    $marker = 'var ytInitialData = ';
+    $start = strpos($html, $marker);
+    $end = $start === false ? false : strpos($html, ';</script>', $start);
+    if ($end === false) {
+        return [];
+    }
+    $start += strlen($marker);
+    $page = json_decode(substr($html, $start, $end - $start), true);
+    if (!isset($page['contents']['twoColumnBrowseResultsRenderer']['tabs'])) {
+        return [];
+    }
+    foreach ($page['contents']['twoColumnBrowseResultsRenderer']['tabs'] as $tab) {
+        if (!empty($tab['tabRenderer']['selected']) && isset($tab['tabRenderer']['content']['richGridRenderer']['contents'])) {
+            return $tab['tabRenderer']['content']['richGridRenderer']['contents'];
+        }
+    }
+    return [];
+}
+
+// The live badge is language independent. Completed streams have a duration,
+// while upcoming events have a localized label in the same place.
+function programFromItem($item) {
+    if (isset($item['lockupViewModel']['contentId'], $item['lockupViewModel']['contentImage']['thumbnailViewModel']['overlays'])) {
+        $video = $item['lockupViewModel'];
+        $id = Security::videoId($video['contentId']);
+        foreach ($video['contentImage']['thumbnailViewModel']['overlays'] as $overlay) {
+            if (!isset($overlay['thumbnailBottomOverlayViewModel']['badges'])) {
+                continue;
+            }
+            foreach ($overlay['thumbnailBottomOverlayViewModel']['badges'] as $badge) {
+                if (isset($badge['thumbnailBadgeViewModel']['badgeStyle'])
+                    && $badge['thumbnailBadgeViewModel']['badgeStyle'] === 'THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE') {
+                    return ['videoId' => $id, 'isLive' => true];
+                }
+                if (isset($badge['thumbnailBadgeViewModel']['text'])) {
+                    $duration = $badge['thumbnailBadgeViewModel']['text'];
+                }
+            }
+        }
+    } elseif (isset($item['videoRenderer']['videoId']) && !isset($item['videoRenderer']['upcomingEventData'])) {
+        $video = $item['videoRenderer'];
+        $id = Security::videoId($video['videoId']);
+        if (isset($video['thumbnailOverlays'])) {
+            foreach ($video['thumbnailOverlays'] as $overlay) {
+                if (isset($overlay['thumbnailOverlayTimeStatusRenderer']['style'])
+                    && $overlay['thumbnailOverlayTimeStatusRenderer']['style'] === 'LIVE') {
+                    return ['videoId' => $id, 'isLive' => true];
+                }
+            }
+        }
+        if (isset($video['lengthText']['simpleText'])) {
+            $duration = $video['lengthText']['simpleText'];
+        }
+    }
+    if (isset($duration) && is_string($duration) && preg_match('/\A\d+:\d{2}(?::\d{2})?\z/', $duration)) {
+        return ['videoId' => $id, 'isLive' => false];
+    }
+    return null;
+}
+
+function programListResult($html) {
+    if (!is_string($html) || $html === '') {
+        return videoResult(false);
+    }
+    $selected = null;
+    foreach (programListItems($html) as $row) {
+        if (!isset($row['richItemRenderer']['content'])) {
+            continue;
+        }
+        $program = programFromItem($row['richItemRenderer']['content']);
+        if (empty($program['videoId'])) {
+            continue;
+        }
+        if ($program['isLive']) {
+            $selected = $program;
+            break;
+        }
+        if (!$selected) {
+            $selected = $program;
+        }
+    }
+    if (!$selected) {
+        return videoResult(false, 'videoId not found');
+    }
+    return videoResponse($selected + [
+        'name' => 'Halk Televizyonu',
+        'channelId' => HALK_TELEVIZYONU_ID,
+        'username' => HALK_TELEVIZYONU_HANDLE,
+    ]);
 }
 
 function getVideoId($channelInfo, $clearCache = false, $fetch = 'fetchYouTubePage') {
@@ -143,8 +254,12 @@ function lookupVideoSource($source, $clearCache = false, $fetch = 'fetchYouTubeP
         return $hit;
     }
 
-    $url = 'https://www.youtube.com/' . $source[0] . rawurlencode($source[1]) . '/live';
-    $result = videoResult($fetch($url));
+    if (usesProgramList($source)) {
+        $result = programListResult($fetch('https://www.youtube.com/channel/' . HALK_TELEVIZYONU_ID . '/streams'));
+    } else {
+        $url = 'https://www.youtube.com/' . $source[0] . rawurlencode($source[1]) . '/live';
+        $result = videoResult($fetch($url));
+    }
     if ($locked) {
         $json = json_encode($result);
         if ($json !== false && ftruncate($file, 0)) {
