@@ -1,4 +1,3 @@
-
 # Multi TV
 
 [![Container image](https://github.com/ramazansancar/mertskaplan_multitv/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/ramazansancar/mertskaplan_multitv/actions/workflows/container.yml)
@@ -7,13 +6,21 @@
 
 **TR |** Birden fazla YouTube ve M3U8 canlı yayınını aynı ekranda izleyebilirsiniz.
 
-## Çevrim içi adres / Online address: [labs.ramazansancar.com.tr/multitv/](https://labs.ramazansancar.com.tr/multitv/ "https://labs.ramazansancar.com.tr/multitv/")
+## Kullanım
+
+[Yerel Multi TV](http://127.0.0.1:8098/) varsayılan olarak dokuz haber kanalı açar. [16’lı ekranı](http://127.0.0.1:8098/?channelSize=16) veya [tüm haber kanallarını](http://127.0.0.1:8098/?channelSize=500) doğrudan açabilirsiniz. [Eski çevrim içi adres](https://labs.ramazansancar.com.tr/multitv/) 16 Aralık 2026 kontrolünde HTTP 530 döndürdü.
+
+1. Sağdaki dişli düğmesinden **Haber**, **Politikacı**, **Partiler** veya **Belediye** listesini seçin. Hazır seçenekler 4, 9, 16, 25, 30, 40 ve tüm kanallardır. `channelSize` parametresi 1 ile 500 arasında değer alır.
+2. **Kanalları değiştir** bölümüne kanal adını ve YouTube kullanıcı adını veya kanal kimliğini girin. M3U8 kullanıyorsanız iki YouTube alanını boş bırakın. Geçerli YouTube kimliği önceliklidir.
+3. Satırın solundan sürükleyin veya sıralama düğmesine odaklanıp yukarı ve aşağı oklarını kullanın. **Ayarları kaydet** seçimi adres çubuğuna yazar. Aynı düzeni yeniden açmak için bağlantıyı yer imlerine ekleyebilirsiniz. Özel yayın adresleri de bağlantıya girer. Gizli erişim bilgileri içeren bağlantıları paylaşmayın.
+
+Kaynaklar [kanal listelerinde](app/channels/) tanımlanır. [Siyasi partiler ve kuruluş tarihleri](Partiler.MD) ayrı bir başvuru listesidir. Yayınların erişilebilirliği ve gömülü oynatma izinleri yayıncıya bağlıdır.
 
 ## Docker ile çalıştırma
 
 ### Hazır imaj / Quick start
 
-GitHub Container Registry (GHCR) imajı `linux/amd64` ve `linux/arm64` mimarilerini destekler. İlk yayın herkese açıldıktan sonra bilgisayarda veya 64 bit Raspberry Pi'de kaynak kodunu indirmeden çalıştırabilirsiniz. Aşağıdaki iki yöntemden birini seçin.
+GitHub Container Registry (GHCR) imajı `linux/amd64` ve `linux/arm64` mimarilerini destekler. İmajı bilgisayarda veya 64 bit Raspberry Pi'de kaynak kodunu indirmeden çalıştırabilirsiniz. Aşağıdaki iki yöntemden birini seçin.
 
 **Docker Compose** ile boş bir dizinde yalnızca [docker-compose.yaml](docker-compose.yaml) dosyasını indirin.
 
@@ -54,15 +61,30 @@ Varsayılan ayarla yalnızca aynı bilgisayardan erişilebilir. Değerleri deği
 | `MULTITV_BIND` | `127.0.0.1` | Yerel ağdan erişim için sunucunun LAN IP adresini yazın. |
 | `MULTITV_PORT` | `8098` | Tarayıcıdan bağlanacağınız port |
 
-Alpine 3.25 tabanlı imaj Lighttpd, PHP 8.4 FastCGI, cURL ve OPcache içerir. HTTP servisi konteyner içinde 8080 portunda çalışır. Compose uygulama dosyalarını salt okunur tutar. Yayın önbelleği `cache` adlı Docker volume’unda, geçici dosyalar bellekte saklanır. Proje dizinindeki `cache/` imaja kopyalanmaz.
+Alpine 3.25 tabanlı imaj Lighttpd, PHP 8.4 FastCGI, cURL, OpenSSL, PhpRedis ve OPcache içerir. HTTP servisi konteyner içinde 8080 portunda çalışır. Compose uygulama dosyalarını salt okunur tutar. Varsayılan dosya önbelleği `cache` adlı Docker volume’unda, geçici dosyalar bellekte saklanır. Proje dizinindeki `cache/` imaja kopyalanmaz.
 
 - `docker compose ps` ile sağlık durumunu kontrol edin.
 - `docker compose logs -f multitv` ile servis günlüklerini izleyin.
 - `docker compose down` ile önbelleği koruyarak servisi durdurun ve konteyneri kaldırın.
 
+### İsteğe bağlı Redis
+
+`MULTITV_REDIS_HOST` boşsa uygulama dosyaları kullanır. Mevcut Redis sunucunuz için `.env` dosyasına aşağıdaki örneği kendi bilgilerinizle ekleyin. Ardından kullandığınız Compose başlatma komutunu tekrar çalıştırın. Hazır imaj kullanıyorsanız Redis desteğini içeren bir etiket seçin.
+
+```dotenv
+MULTITV_REDIS_HOST=redis
+MULTITV_REDIS_PORT=6379
+MULTITV_REDIS_USERNAME=
+MULTITV_REDIS_PASSWORD=
+MULTITV_REDIS_DB=0
+MULTITV_REDIS_PREFIX=multitv
+```
+
+Uygulama yeni bir Redis servisi başlatmaz. Aynı sunucuyu başka projelerle paylaşırken her kurulum için ayrı bir önek seçin. Bağlantı kurulamazsa dosya önbelleği devreye girer. [Redis bağlantı rehberi](docs/redis.md) ortak Docker ağı, TLS, kimlik doğrulama ve kontrol adımlarını içerir.
+
 ## GitHub Actions ile imaj yayımlama
 
-[Container image iş akışı](.github/workflows/container.yml) PHP regresyon testlerini ve JavaScript sözdizimi kontrollerini çalıştırır. AMD64 ve ARM64 üzerinde imajı derleyip sağlık durumunu, HTTP yollarını, yerel oynatıcı dosyasını ve önbellek yazma iznini denetler. İki mimaride de kontroller geçince yayımlama adımı çalışır.
+[Container image iş akışı](.github/workflows/container.yml) PHP regresyon testlerini ve JavaScript sözdizimi kontrollerini çalıştırır. AMD64 ve ARM64 üzerinde imajı derleyip sağlık durumunu, HTTP yollarını, yerel oynatıcı dosyasını ve önbellek yazma iznini denetler. Geçici Redis sunucusuyla kimlik doğrulamayı, anahtar önekini, toplu sorguyu ve kayıt sürelerini sınar. İki mimaride de kontroller geçince yayımlama adımı çalışır.
 
 | Olay | GHCR etiketleri |
 | --- | --- |
@@ -74,89 +96,28 @@ Alpine 3.25 tabanlı imaj Lighttpd, PHP 8.4 FastCGI, cURL ve OPcache içerir. HT
 
 **İlk yayında depo sahibinin yapacağı işlem** — GHCR yeni paketleri varsayılan olarak gizli oluşturur. Kullanıcıların oturum açmadan imajı çekebilmesi için GitHub'da **Packages → mertskaplan_multitv → Package settings → Change visibility** yolundan **Public** seçin. [GitHub'ın paket görünürlüğü belgesine](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility) göre bu seçim geri alınamaz.
 
-## Açıklamalar (tr)
+## Proje düzeni
 
- - 16:9 oranındaki ekranlar için **4, 9, 16 ve 25 kanal**ı aynı anda izleme seçeneği üzerine hazırlandı. 1.5 numaralı sürümle birlikte kanal sayısının isteğe göre belirlenebilmesi sağlandı.
- - İzlenmek istenilen kanallar ve sıraları **arayüz üzerinden değiştirilebilir**.
- - **Varsayılan haber kanalları** olarak *NTV, Habertürk, Haber Global, TRT Haber, TV 100, Halk TV, 24 TV, TGRT Haber, KRT TV, TELE 1, Bengü Türk, Bloomberg HT, Ulusal Kanal, Artı TV, TVNET, Ülke TV* ve *Flash Haber TV* eklendi.
- - **CNN Türk** canlı yayını yayıncının diğer web sitelerinde oynatmayı devre dışı bıraktığı için kullanılamıyor.
- - **A Haber** canlı yayını Turkuvaz Medya avukatlarının gönderdiği telif hakkı ihlali bildiriminin ardından kaldırıldı.
- - Televizyon kanallarının YouTube bağlantıları zaman içinde değişebiliyor. Uygulamanın canlı versiyonunda zaman zaman yayın adresleri kontrol edilerek güncelleniyor. Ancak yazılım kaynak kodunda bu değişiklikler başka bir değişiklik yapılmadığı sürece yapılmayacak. (*[mertskaplan.com/iletisim](https://mertskaplan.com/iletisim) adresindeki iletişim kanalları üzerinden bildirebilirsiniz.*)
-
-## Release notes / Sürüm notları
-
-### [v2.0](https://github.com/mertskaplan/multitv/releases/tag/v2.0) (2024.08.13)
-
-**EN**
-- A Spanish language option has been added.
-- The default language option is now selected based on the browser's language.
-- The "cs" (channel slug) tag used for the channel address has been changed to "vs" (video slug) for the video address, and code has been added to ensure compatibility with older versions.
-- The grid structure has been completely redesigned to provide better compatibility for 16:9 screens when viewing multiple channels simultaneously.
-- The resetting of current channel settings when the number of channels is changed has been prevented.
-- The unused changeChannel function has been removed.
-- A custom function named translate has been created for translation texts that include variables.
-- Icons in different sizes have been added.
-- Adjustments have been made to the CSS code within the page.
-- The number of channels that work in full compatibility with 16:9 screens has been added to the settings section.
-- A typo in the $channels variable has been fixed.
-- The option to add new channels has been made compatible with different language options.
-
-**TR**
-- İspanyolca dil seçeneği eklendi.
-- Varsayılan dil seçeneğinin tarayıcının diline göre seçilmesi sağlandı.
-- Kanal adresi için kullanılan "cs" (channel slug) etiketi video adresi için "vs" (video slug) olarak değiştirildi ve eski sürümlerle uyumluluk sağlanması için kod eklendi.
-- Aynı anda izlenmek istenilen kanal sayılarında 16:9 ekranlar için daha fazla uyumluluk sağlamak için grid yapısı tamamen değiştirildi.
-- Kanal sayısı değiştirildiğinde mevcut kanal ayarlarının sıfırlanması engellendi.
-- Kullanılmayan changeChannel fonksiyonu kaldırıldı.
-- Değişken içeren çeviri metinleri için "translate" adlı özel fonksiyon hazırlandı.
-- Farklı boyutlarda ikonlar eklendi.
-- Sayfa içi CSS kodlarında düzenlemeler yapıldı.
-- Ayarlar bölümüne 16:9 ekranlarla tam uyumu çalışan kanal sayıları eklendi.
-- $channels değişkenindeki yazım hatası giderildi.
-- Yeni kanal ekleme seçeneği farklı dil seçeneklerine uyumlu hale getirildi.
-
-### v1.6 (Not published)
-
-**EN**
-- The application has been made multilingual, with English and French language options added.
-- The number of channels displayed on the screen has been limited to the defined number of channels to remove unnecessary blank space when the number of channels to be viewed simultaneously exceeds the defined number.
-- A colorful animation has been added to the settings button to make it more noticeable.
-- The option to disable autoplay has been removed from the Settings section. For compatibility, the setting is still available.
-- To optimize JS codes, the CDN for Bootstrap, jQuery, and jQuery UI has been abandoned, and the codes have been merged into a single file.
-
-**TR**
-- Uygulama çok dilli hale getirilerek İngilizce ve Fransızca dil seçenekleri eklendi.
-- Aynı anda izlenmek istenilen kanal sayısı tanımlı kanal sayısıdan fazla olduğunda ekranda oluşan gereksiz boşluğu kaldırmak için ekrandaki kanal sayısı tanımlı kanal sayısı ile sınırlandırıldı.
-- Ayarlar butonunun daha fark edilebilir olması için butona renkli animasyon eklendi.
-- Otomatik oynatmayı kapatma ayarı Ayarlar bölümünden kaldırıldı. Uyumluluk için ayar halen kullanılabilir şekilde bırakıldı.
-- JS kodlarını optimize etmek için Bootstrap, jQuery ve jQuery UI kodları için CDN terk edilerek kodlar tek dosyada birleştirildi.
-
-### [v1.5](https://github.com/mertskaplan/multitv/releases/tag/v1.5) (2023.02.11)
-
-**EN**
-
-- The number of channels has been made optional.
-- Provided compatibility for 16:9 screens for each channel count.
-- Prevented resetting the current settings when changing the number of channels.
-- Changed the number of channels visible for horizontal screens on mobile devices to 4.
-
-**TR**
-
-- Kanal sayısı isteğe göre belirlenebilir hale getirildi.
-- Her kanal sayısı için 16:9 ekranlara uyumluluk sağlandı
-- Kanal sayısı değiştirirken mevcut ayarların korunması sağlandı.
-- Mobil cihazlarda yatay ekranlar için görünen kanal sayısı 4 olarak değiştirildi.
+| Yol | İçerik |
+| --- | --- |
+| `index.php`, `embed.php`, `detail.php`, `m3u8.php`, `get.php` | Web giriş noktaları ve geriye uyumlu YouTube arayüzü |
+| [app/channels/](app/channels/) | Haber, politikacı, parti ve belediye kanal listeleri |
+| [app/views/](app/views/) | Kanal düzenleyicisinin HTML şablonu |
+| [app/](app/) | YouTube, NTV, oynatıcı, dil seçimi, doğrulama ve önbellek kodu |
+| [assets/](assets/), [i18n/](i18n/) | Yerel arayüz dosyaları ve Türkçe, İngilizce, Fransızca, İspanyolca metinler |
+| [docker/](docker/), [tests/](tests/) | Lighttpd ve PHP yapılandırması, otomatik kontroller |
+| [docs/](docs/) | [Redis rehberi](docs/redis.md) ve [geçmiş sürüm notları](docs/CHANGELOG.md) |
 
 ## Technologies / Teknolojiler
 
-- PHP >= 5.4 (1 Mart 2012) + cURL
+- PHP >= 5.4 ve cURL. Redis için ayrıca uyumlu bir PhpRedis eklentisi gerekir. Docker imajı PHP 8.4 kullanır.
 - HTML / CSS / JavaScript
 - Bootstrap 5.2.2 (CSS), 5.2.3 (JS)
-- HLS / [hls.js 1.7.5](assets/js/hls-1.7.5.min.js) (yerel kopya, [lisans](assets/js/hls-1.7.5.LICENSE))
+- HLS / [hls.js 1.7.5](assets/js/hls-1.7.5.min.js) (yerel kopya, [sürümün lisansı](https://raw.githubusercontent.com/video-dev/hls.js/v1.7.5/LICENSE))
 
 ## Önbellek ve oynatma
 
-YouTube yayın bilgilerini almak için PHP cURL uzantısını etkinleştirin. PHP kullanıcısının `cache/` dizinine yazabilmesi gerekir. Uygulama dizin yoksa oluşturmayı dener. Önbelleğe yazılamadığında yayın sorguları çalışmaya devam eder.
+YouTube yayın bilgileri ve NTV oynatma listeleri için PHP cURL uzantısını etkinleştirin. PHP kullanıcısının `cache/` dizinine yazabilmesi gerekir. Uygulama dizin yoksa oluşturmayı dener. Önbelleğe yazılamadığında yayın sorguları çalışmaya devam eder.
 
 | Sorgu sonucu | Yeniden sorgulama süresi |
 | --- | --- |
@@ -165,9 +126,23 @@ YouTube yayın bilgilerini almak için PHP cURL uzantısını etkinleştirin. PH
 | Yayın bulunamadı | 60 saniye |
 | Kaynağa ulaşılamadı | 15 saniye |
 
-Ana sayfa, oynatıcı ve kanal detayları aynı önbelleği kullanır. Önbellekte yalnızca yayın bilgileri tutulur. Ekranın uzağındaki oynatıcılar, kullanıcı o bölgeye yaklaştığında açılır. M3U8 alanı doğrudan HTTP veya HTTPS adreslerini ve eski Base64 bağlantılarını kabul eder.
+Dosya ve Redis modları aynı süreleri kullanır. Ana sayfa, oynatıcı ve kanal detayları aynı önbelleği kullanır. Önbellekte yalnızca yayın bilgileri tutulur. Ekranın uzağındaki oynatıcılar, kullanıcı o bölgeye yaklaştığında açılır. M3U8 alanı doğrudan HTTP veya HTTPS adreslerini ve eski Base64 bağlantılarını kabul eder.
 
 **Halk TV** sürekli M3U8 yayınıdır. **Halk Televizyonu** için [YouTube yayın listesinde](https://www.youtube.com/@halktelevizyonucom/streams) devam eden programa öncelik verilir. Canlı yayın yoksa son tamamlanan program “Son yayın” etiketiyle açılır. Planlanmış yayınlar atlanır. Seçim sayfa açıldığında veya yenilendiğinde yapılır. İzlediğiniz kayıt kendiliğinden değişmez.
+
+### NTV trafiği hangi ağdan geçiyor?
+
+**Görüntü ve ses parçaları doğrudan yayıncıdan izleyicinin tarayıcısına gelir.** Multi TV sunucusu NTV için yalnızca oynatma listelerine aracılık eder.
+
+| İstek | İsteğin izlediği yol |
+| --- | --- |
+| NTV ana listesi ve kalite listesi (`.m3u8`) | Tarayıcı → Multi TV → NTV. Sunucu liste metnini alır ve alt liste bağlantılarını düzenleyerek tarayıcıya iletir. |
+| NTV ses ve görüntü parçaları (`.ts`) | Tarayıcı → yayıncının CDN’i. Multi TV sunucusu bu dosyaları indirmez, saklamaz veya tekrar göndermez. |
+| Diğer doğrudan M3U8 kanalları | Tarayıcı → yayın adresi. Sunucu tarayıcıya oynatıcıyı ve adresi verir. |
+
+NTV’nin oynatma listelerinde tarayıcının gerektirdiği çapraz kaynak erişim izni bulunmadığından [NTV kodu](app/ntv.php) bu listeleri [M3U8 yolundan](m3u8.php) sunar. Alt liste izleme boyunca yenilenir. Kalite değişikliği de yeni liste isteği oluşturabilir. İzleyici sayısıyla birlikte sunucunun liste trafiği ve PHP istek sayısı artar. Bu listeler oturuma özeldir ve paylaşılan önbelleğe girmez.
+
+İzleyici tarafında her açık kanal kendi yayın trafiğini tüketir. Sunucuyla izleyici aynı internet bağlantısını kullanıyorsa bu trafik ortak hattın kotasına yansır. Tarayıcıdaki **Ağ / Network** sekmesinde `m3u8.php?ntv=` isteklerinin uygulamaya, medya parçalarının yayıncının alan adına gittiğini kontrol edebilirsiniz.
 
 ### M3U8 yayın seçenekleri
 
@@ -181,7 +156,7 @@ Videoya tıklayarak veya boşluk tuşuyla oynatmayı duraklatıp sürdürebilirs
 
 ## İstek doğrulama
 
-`security.php` içindeki `Security` sınıfı her sayfanın kullandığı alanları doğrular. Orijinal `$_GET` değerleri korunur. HTML ve sayfaya gömülen JSON için çıktı kodlaması ayrı yapılır.
+[app/security.php](app/security.php) içindeki `Security` sınıfı her sayfanın kullandığı alanları doğrular. Orijinal `$_GET` değerleri korunur. HTML ve sayfaya gömülen JSON için çıktı kodlaması ayrı yapılır.
 
 - Kanal kimliği için `UC` ile başlayan 24 karakterlik biçim kullanılır. Kullanıcı adının başındaki `@` isteğe bağlıdır. Geçerli kimlik önceliklidir. Kimlik geçersizse uygun bir kullanıcı adı kullanılabilir.
 - `detail.php` ve `embed.php` geçerli kimlik veya kullanıcı adı bulamazsa önbelleğe ya da YouTube'a başvurmadan HTTP 400 döndürür. Özel listelerde geçersiz kaynaklar atlanır.
@@ -198,6 +173,8 @@ Oynatıcı için isteğe bağlı tarayıcı testini `node --test tests/hls-brows
 ```sh
 MULTITV_TEST_PORT=8098 node --test tests/hls-browser.cjs
 ```
+
+Redis entegrasyon testi [CI iş akışındaki](.github/workflows/container.yml) dış ağa kapalı geçici sunucuyla çalışır. [tests/redis.php](tests/redis.php) yalnızca test ortamında çalıştırılmalıdır. Çevrim dışı PHP testi yerel Redis ayarlarını yok sayar.
 
 ## License / Lisans
 
