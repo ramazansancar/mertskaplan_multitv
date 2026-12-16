@@ -283,7 +283,7 @@ foreach ($catalog as $group) {
 check(strpos($page, 'jquery') === false, 'Lightweight settings');
 $layout = json_decode(renderPage('index', ['layout' => 'json', 'type' => 'partiler', 'channelSize' => '4']), true);
 check(count($layout['channels']) === 4 && !$layout['custom'] && $layout['type'] === 'partiler', 'Preset layout');
-check($layout['channels'][0]['name'] === array_key_first($catalog['partiler']), 'Preset order');
+check($layout['channels'][0]['name'] === array_keys($catalog['partiler'])[0], 'Preset order');
 $layout = json_decode(renderPage('index', [
     'layout' => 'json', 'channel' => '1', 'autoplay' => 'off', 'cn' => ['22', '11'], 'cu' => ['@first', '@second'],
 ]), true);

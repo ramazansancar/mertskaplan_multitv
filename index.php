@@ -35,12 +35,12 @@
     $mute = 1;
     // Keep the order of custom rows, including those beyond the visible grid.
     $settings = [];
-    foreach ($custom ?? $channels as $name => $channel) {
+    foreach (($custom === null ? $channels : $custom) as $name => $channel) {
         $settings[] = ['name' => (string) $name] + $channel;
     }
 
     // Validate an edited layout without resolving or restarting any streams.
-    if (($_GET['layout'] ?? '') === 'json') {
+    if (isset($_GET['layout']) && $_GET['layout'] === 'json') {
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
         if (isset($_GET['cn']) && (!$custom || count($custom) !== count($_GET['cn']))) {
