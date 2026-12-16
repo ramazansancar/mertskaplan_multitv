@@ -21,9 +21,6 @@ if ($url === '') {
     echo 'Invalid stream URL';
     return;
 }
-if ($url === NTV_PLAYLIST) {
-    $url = 'm3u8.php?ntv=master';
-}
 $name = isset($_GET['channelName']) ? Security::channelName($_GET['channelName']) : '';
 ?>
 <!doctype html>
@@ -32,7 +29,9 @@ $name = isset($_GET['channelName']) ? Security::channelName($_GET['channelName']
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="assets/css/hls-player.css?v=1">
 <body class="player hls-player">
-<video id="video" controls playsinline data-src="<?=Security::html($url)?>" <?=Security::playerOption($_GET, 'mute') ? 'muted' : ''?> <?=Security::playerOption($_GET, 'autoplay') ? 'autoplay' : 'preload="none"'?>></video>
+<video id="video" controls playsinline data-src="<?=Security::html($url)?>"
+    <?php if ($url === NTV_PLAYLIST): ?>data-playlist-fallback="m3u8.php?ntv=master"<?php endif; ?>
+    <?=Security::playerOption($_GET, 'mute') ? 'muted' : ''?> <?=Security::playerOption($_GET, 'autoplay') ? 'autoplay' : 'preload="none"'?>></video>
 <?php if ($name !== ''): ?>
 <div class="channel-name" title="<?=Security::html($name)?>">
     <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
@@ -109,6 +108,6 @@ $name = isset($_GET['channelName']) ? Security::channelName($_GET['channelName']
     <button type="button" id="retry"><?=$i18n['retry']?></button>
 </div>
 <script src="assets/js/hls-controls.js?v=1"></script>
-<script src="assets/js/hls-player.js?v=4"></script>
+<script src="assets/js/hls-player.js?v=5"></script>
 </body>
 </html>

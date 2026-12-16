@@ -5,7 +5,8 @@
     const audio = document.getElementById('audio-track');
     const subtitles = document.getElementById('subtitle-track');
     const error = document.getElementById('playback-error');
-    const url = video.dataset.src;
+    const playlistFallback = video.dataset.playlistFallback;
+    let url = video.dataset.src;
     const nativeHls = video.canPlayType('application/vnd.apple.mpegurl');
     let levels = [];
     let audioSources = [];
@@ -192,6 +193,9 @@
     }
 
     function useNative() {
+        // Native-only playback keeps the previous NTV playlist path. An HLS.js
+        // failure on a different resource must not switch the playlist route.
+        if (!window.hls && playlistFallback) url = playlistFallback;
         releaseHls();
         audioOnly = null;
         document.body.classList.remove('audio-mode');
@@ -230,14 +234,22 @@
         // Track IDs belong to the previous playlist until the new one is parsed.
         options(audio, [], '');
         options(subtitles, [], '');
-        const hls = new Hls({
+        const direct = playlistFallback && source === video.dataset.src;
+        const config = {
             liveDurationInfinity: true,
             lowLatencyMode: true,
             backBufferLength: 30,
             maxBufferLength: 30,
             maxMaxBufferLength: 60,
             autoStartLoad: false
-        });
+        };
+        if (direct) {
+            // Retrying the same CORS-blocked master only delays playback.
+            config.manifestLoadPolicy = {
+                default: { ...Hls.DefaultConfig.manifestLoadPolicy.default, errorRetry: null }
+            };
+        }
+        const hls = new Hls(config);
         window.hls = hls;
         const events = Hls.Events;
         hls.on(events.MANIFEST_LOADED, (_, data) => {
@@ -278,6 +290,20 @@
             hls.on(event, renderTracks);
         }
         hls.on(events.ERROR, (_, data) => {
+            if (hls !== window.hls) return;
+            // XHR status 0 can mean CORS or a network failure. Use the fixed
+            // NTV playlist route once. Never redirect media or HTTP errors.
+            if (direct && data.response?.code === 0 &&
+                (data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR ||
+                 data.details === Hls.ErrorDetails.LEVEL_LOAD_ERROR)) {
+                if (video.played.length) {
+                    wantsPlay = !video.paused;
+                    video.autoplay = wantsPlay;
+                }
+                url = playlistFallback;
+                openHls(url);
+                return;
+            }
             if (!data.fatal) return;
             if (audioOnly) {
                 selected = 'auto';

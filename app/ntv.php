@@ -1,6 +1,6 @@
 <?php
-// NTV serves CORS-enabled media segments but its playlists lack CORS headers.
-// Fetch only the provider's playlists. The browser downloads video directly.
+// Some origins cannot read NTV's playlists directly. Only those playlists
+// have a server fallback. The browser downloads media from the CDN.
 function ntvPlaylistUrl($query) {
     if ($query['ntv'] === 'master') {
         return NTV_PLAYLIST;

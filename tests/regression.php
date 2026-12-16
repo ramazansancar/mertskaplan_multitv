@@ -235,7 +235,11 @@ check(strpos(renderPage('embed', $programChannel + ['lang' => 'en']), 'Halk Tele
 
 check(renderPage('m3u8', ['streamUrl' => 'invalid']) === 'Invalid stream URL', 'Invalid HLS URL');
 $ntv = renderPage('m3u8', ['streamUrl' => NTV_PLAYLIST]);
-check(strpos($ntv, 'data-src="m3u8.php?ntv=master"') !== false, 'NTV loads local playlist');
+check(strpos($ntv, 'data-src="' . NTV_PLAYLIST . '"') !== false
+    && strpos($ntv, 'data-playlist-fallback="m3u8.php?ntv=master"') !== false, 'Direct NTV with fixed fallback');
+$other = renderPage('m3u8', ['streamUrl' => 'https://example.org/live.m3u8',
+    'channelName' => 'NTV', 'playlistFallback' => 'm3u8.php?ntv=master']);
+check(strpos($other, 'data-playlist-fallback') === false, 'Custom channels cannot select a playlist proxy');
 require_once $work . '/app/ntv.php';
 check(ntvPlaylistUrl(['ntv' => 'master']) === NTV_PLAYLIST, 'Fixed NTV source');
 $variant = ['ntv' => '720p', 'sid' => 'test123', 'app' => 'ntv-web', 'ce' => '2'];
