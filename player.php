@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/get.php';
 
+const NTV_PLAYLIST = 'https://dogus.daioncdn.net/ntv/ntv.m3u8?app=ntv_web';
+
 function youtubePlayerUrl($details, $source, $autoplay, $mute) {
     $base = 'https://www.youtube-nocookie.com/';
     $options = 'autoplay=' . $autoplay . '&mute=' . $mute;

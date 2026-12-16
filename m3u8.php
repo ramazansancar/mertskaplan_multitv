@@ -8,6 +8,11 @@
 */
 
 require_once __DIR__ . '/player.php';
+if (isset($_GET['ntv'])) {
+    require_once __DIR__ . '/ntv.php';
+    serveNtvPlaylist($_GET);
+    return;
+}
 require __DIR__ . '/i18n.php';
 
 $url = isset($_GET['streamUrl']) ? Security::streamUrl($_GET['streamUrl']) : '';
@@ -15,6 +20,9 @@ if ($url === '') {
     http_response_code(400);
     echo 'Invalid stream URL';
     return;
+}
+if ($url === NTV_PLAYLIST) {
+    $url = 'm3u8.php?ntv=master';
 }
 $name = isset($_GET['channelName']) ? Security::channelName($_GET['channelName']) : '';
 ?>

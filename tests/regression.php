@@ -34,7 +34,7 @@ register_shutdown_function(function () use ($work) {
 });
 
 $root = dirname(__DIR__);
-foreach (['get', 'detail', 'embed', 'player', 'm3u8', 'index'] as $script) {
+foreach (['get', 'detail', 'embed', 'player', 'm3u8', 'ntv', 'index'] as $script) {
     copy($root . '/' . $script . '.php', $work . '/' . $script . '.php');
 }
 // Both the temporary entry points and the project's language loader use the same class.
@@ -50,6 +50,13 @@ $fetch = function ($url) use (&$calls, &$response) {
     return $response;
 };
 $id = ['channelId' => 'UC0000000000000000000001'];
+
+$agent = 'Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/145.0';
+check(Security::browserUserAgent(['HTTP_USER_AGENT' => $agent]) === $agent, 'Keep browser user agent');
+check(Security::browserUserAgent([]) === Security::DEFAULT_USER_AGENT, 'Missing user agent');
+foreach (['', [], str_repeat('a', 513), "agent\r\nOther: header", "agent\0"] as $badAgent) {
+    check(Security::browserUserAgent(['HTTP_USER_AGENT' => $badAgent]) === Security::DEFAULT_USER_AGENT, 'Invalid user agent');
+}
 
 // Invalid input must stop before any cache or transport work.
 foreach ([
@@ -165,6 +172,20 @@ check(strpos($embed, 'mock0000001?autoplay=0&amp;mute=1') !== false, 'Shared emb
 check(strpos($embed, 'title="A &amp; &quot;B&quot;"') !== false, 'Channel name escaping');
 
 check(renderPage('m3u8', ['streamUrl' => 'invalid']) === 'Invalid stream URL', 'Invalid HLS URL');
+$ntv = renderPage('m3u8', ['streamUrl' => NTV_PLAYLIST]);
+check(strpos($ntv, 'data-src="m3u8.php?ntv=master"') !== false, 'NTV loads local playlist');
+require_once $work . '/ntv.php';
+check(ntvPlaylistUrl(['ntv' => 'master']) === NTV_PLAYLIST, 'Fixed NTV source');
+$variant = ['ntv' => '720p', 'sid' => 'test123', 'app' => 'ntv-web', 'ce' => '2'];
+check(ntvPlaylistUrl($variant) === 'https://dogus.daioncdn.net/ntv/ntv_720p.m3u8?sid=test123&app=ntv-web&ce=2', 'NTV variant');
+foreach (['ntv' => '../360p', 'sid' => [], 'app' => 'a&b', 'ce' => ''] as $key => $bad) {
+    check(ntvPlaylistUrl([$key => $bad] + $variant) === '', 'Invalid NTV field ' . $key);
+}
+$master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1050000\nntv_720p.m3u8?&sid=test123&app=ntv-web&ce=2\n";
+check(strpos(ntvPlaylistBody($master), 'm3u8.php?ntv=720p&sid=test123&app=ntv-web&ce=2') !== false, 'Keep NTV session parameters');
+$media = "#EXTM3U\n#EXTINF:10.0\nhttps://example.org/ntv/live.ts?sig=a%2Bb\n";
+check(ntvPlaylistBody($media) === $media, 'Media stays on the CDN');
+check(ntvPlaylistBody('<html>Error</html>') === '', 'Reject invalid playlists');
 $stream = 'https://example.org/live.m3u8?sig=a%2Bb&n=2';
 foreach ([$stream, base64_encode($stream), base64_encode(rawurlencode($stream))] as $source) {
     $player = renderPage('m3u8', ['streamUrl' => $source, 'autoplay' => '0']);
