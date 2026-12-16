@@ -4,5 +4,7 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^index.html$ index.php [NC,L]
 RewriteRule ^index$ index.php [NC,L]
 RewriteRule ^embed$ embed.php [NC,L]
+RewriteRule ^m3u8$ m3u8.php [NC,L]
+RewriteRule ^detail$ detail.php [NC,L]
 RewriteRule ^get$ get.php [NC,L]
 RewriteRule ^no-connection$ no-connection.php [NC,L]
