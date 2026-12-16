@@ -1,4 +1,5 @@
-body {
+body.player {
+  height: 100vh;
   margin: 0px;
   padding: 0px;
   overflow: hidden;
@@ -28,7 +29,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  z-index: 1000;
+  z-index: 1;
 }
 .channel-name p {
   margin: 0;
@@ -50,7 +51,7 @@ body {
   justify-content: center;
   height: 1rem;
   width: 1rem;
-  z-index: 1000;
+  z-index: 1;
 }
 .cache-bullet {
   position: absolute;
@@ -59,7 +60,7 @@ body {
   border-radius: 50%;
   background-color: inherit;
   opacity: 0.75;
-  animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+  animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) 3;
 }
 .bullet {
   width: 0.75rem;
@@ -71,4 +72,8 @@ body {
 }
 .green {
   background-color: #22c55e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cache-bullet { animation: none; }
 }
