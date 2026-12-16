@@ -171,7 +171,11 @@ Ana sayfa, oynatıcı ve kanal detayları aynı önbelleği kullanır. Önbellek
 
 ### M3U8 yayın seçenekleri
 
-Oynatıcının sol üstündeki menü, yayının sunduğu görüntü kalitelerini, ses kanallarını ve altyazıları listeler. Kaliteyi otomatik bırakabilir veya çözünürlük ve bit hızına göre sabitleyebilirsiniz. Ayrı bir ses akışı sunan yayınlarda **Sadece ses** seçeneği görüntü indirmeyi durdurur. Yalnızca tarayıcının kendi HLS oynatıcısının çalıştığı cihazlarda seçenekler tarayıcının sunduğu denetimlere bağlıdır.
+Fareyi kanalın üzerine getirdiğinizde veya videoya dokunduğunuzda alt kontrol çubuğu görünür. Oynatma sırasında çubuk kendiliğinden gizlenir. Sesi açık kanalları sağ üstteki hareketli ses çubuklarından ayırt edebilirsiniz. Tam ekran düğmesi seçili kanalı büyütür. Desteklenen tarayıcılarda **Resim içinde resim** düğmesiyle kanalı ayrı bir küçük pencerede izleyebilirsiniz.
+
+Alt çubuktaki **Yayın seçenekleri** menüsünde yayının sunduğu görüntü kaliteleri, ses kanalları ve altyazılar listelenir. Kaliteyi otomatik bırakabilir veya çözünürlük ve bit hızına göre sabitleyebilirsiniz. Ayrı bir ses akışı sunan yayınlarda **Sadece ses** seçeneği görüntü indirmeyi durdurur. Yalnızca tarayıcının kendi HLS oynatıcısının çalıştığı cihazlarda seçenekler tarayıcının sunduğu denetimlere bağlıdır.
+
+Geri sarmayı destekleyen canlı yayınlarda zaman çizgisinden geçmişe gidebilir, **CANLI** düğmesiyle güncel yayına dönebilirsiniz. Kayıtlarda geçen süre gösterilir.
 
 Videoya tıklayarak veya boşluk tuşuyla oynatmayı duraklatıp sürdürebilirsiniz. `M` sesi, `F` tam ekranı açıp kapatır. Yukarı ve aşağı oklar ses düzeyini değiştirir. Sağ ve sol oklar beş saniye ileri veya geri sarar.
 
