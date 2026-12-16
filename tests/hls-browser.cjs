@@ -8,7 +8,8 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
-const base = 'http://127.0.0.1:54123/';
+const testPort = process.env.MULTITV_TEST_PORT;
+const base = 'http://127.0.0.1:' + (testPort || '54123') + '/';
 const master = [
     '#EXTM3U',
     '#EXT-X-VERSION:4',
@@ -71,6 +72,10 @@ test('HLS playback, manual quality, tracks and audio-only traffic', async t => {
         if (url.origin !== new URL(base).origin) {
             if (route.request().resourceType() === 'script') errors.push('External script: ' + url.href);
             return route.abort();
+        }
+        // With Compose, exercise the real HTTP routes and static files. Keep media fixtures local.
+        if (testPort && (file === 'm3u8' || file === 'index' || file.startsWith('assets/'))) {
+            return route.continue();
         }
         if (process.env.HLS_JS_PATH && /^assets\/js\/hls-[\d.]+\.min\.js$/.test(file)) {
             return route.fulfill({ path: process.env.HLS_JS_PATH, contentType: 'application/javascript' });

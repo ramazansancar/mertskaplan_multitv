@@ -7,6 +7,22 @@
 
 ## Çevrim içi adres / Online address: [labs.ramazansancar.com.tr/multitv/](https://labs.ramazansancar.com.tr/multitv/ "https://labs.ramazansancar.com.tr/multitv/")
 
+## Docker ile çalıştırma
+
+Docker Compose kuruluysa proje dizininde şu komutu çalıştırın.
+
+```sh
+docker compose up -d --build --wait
+```
+
+Uygulamayı [http://127.0.0.1:8098/](http://127.0.0.1:8098/) adresinde açın. Varsayılan ayarla yalnızca aynı bilgisayardan erişilebilir. Farklı bir port veya ağ arayüzü için `.env.example` dosyasını `.env` adıyla kopyalayın. `MULTITV_PORT` ile portu, `MULTITV_BIND` ile dinlenecek IP adresini belirleyin. Yerel ağdan erişim için sunucunun LAN IP adresini kullanabilirsiniz. Ayar veya kod değişikliklerinden sonra başlatma komutunu tekrarlayın.
+
+Alpine 3.25 tabanlı imaj Lighttpd, PHP 8.4 FastCGI, cURL ve OPcache içerir. HTTP servisi konteyner içinde 8080 portunda çalışır. Compose uygulama dosyalarını salt okunur tutar. Yayın önbelleği `cache` adlı Docker volume’unda, geçici dosyalar bellekte saklanır. Proje dizinindeki `cache/` imaja kopyalanmaz.
+
+- `docker compose ps` ile sağlık durumunu kontrol edin.
+- `docker compose logs -f multitv` ile servis günlüklerini izleyin.
+- `docker compose down` ile önbelleği koruyarak servisi durdurun ve konteyneri kaldırın.
+
 ## Açıklamalar (tr)
 
  - 16:9 oranındaki ekranlar için **4, 9, 16 ve 25 kanal**ı aynı anda izleme seçeneği üzerine hazırlandı. 1.5 numaralı sürümle birlikte kanal sayısının isteğe göre belirlenebilmesi sağlandı.
@@ -118,6 +134,12 @@ Videoya tıklayarak veya boşluk tuşuyla oynatmayı duraklatıp sürdürebilirs
 Uygulamanın belgelenen asgari sürümü PHP 5.4’tür. Test betiği `random_bytes()` kullandığından PHP 7.0 veya üzerini gerektirir. PHP 7.4 veya 8.2 ile proje dizininde `php -n tests/regression.php` komutunu çalıştırabilirsiniz. Test, geçici bir dizinde örnek yayın verileri kullanır. Mevcut önbelleği değiştirmez ve dış bağlantı gerektirmez.
 
 Oynatıcı için isteğe bağlı tarayıcı testini `node --test tests/hls-browser.cjs` ile çalıştırabilirsiniz. Node.js 18+, Playwright, Chrome, FFmpeg ve PHP CLI gereklidir. Test projedeki hls.js dosyasını kullanır, geçici bir dizinde örnek yayınlar üretir ve harici yayınlara bağlanmaz. Gerekirse `PHP_BINARY` ile PHP çalıştırılabilir dosyasını, `HLS_JS_PATH` ile denemek istediğiniz başka bir yerel hls.js dosyasını seçebilirsiniz.
+
+Çalışan Docker servisini aynı tarayıcı testiyle sınamak için `MULTITV_TEST_PORT` değişkenine yayımlanan portu verin. Bu modda sayfalar ve statik dosyalar konteynerden alınır. Örnek yayınlar yine yerel olarak üretilir ve ana bilgisayarda PHP kurulumu gerekmez.
+
+```sh
+MULTITV_TEST_PORT=8098 node --test tests/hls-browser.cjs
+```
 
 ## License / Lisans
 
