@@ -62,6 +62,11 @@ final class Security
         if (!preg_match('~\Ahttps?://~i', $url)) {
             // Older links use Base64 and may have query-decoded "+" characters.
             $url = base64_decode(str_replace(' ', '+', $url), true);
+            // Older embeds also used Base64(encodeURIComponent(url)).
+            // Decode only a fully escaped URL so signatures in normal URLs survive.
+            if ($url && preg_match('~\Ahttps?%3A%2F%2F~i', $url)) {
+                $url = rawurldecode($url);
+            }
             if (!$url || !preg_match('~\Ahttps?://~i', $url)) {
                 return '';
             }
